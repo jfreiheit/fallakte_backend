@@ -1,0 +1,61 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  NODE_ENV: production
+
+build:
+  stage: build
+  image: node:22
+  script:
+    - echo "Build backend"
+    - cd backend
+    - npm ci
+    - npm run build
+    - npx prisma generate
+
+    - echo "Build frontend"
+    - cd ../frontend
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - backend/dist/
+      - backend/package.json
+      - backend/package-lock.json
+      - backend/tsconfig.json
+      - backend/prisma/
+      - frontend/dist/
+    expire_in: 1 week
+  only:
+    - main
+    - master
+
+deploy:
+  stage: deploy
+  image: alpine:3.20
+  needs:
+    - job: build
+      artifacts: true
+  script:
+    - apk add --no-cache openssh rsync bash
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+    - RELEASE_DIR="$DEPLOY_PATH/releases/$CI_COMMIT_SHA"
+    - ssh "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR/backend' '$RELEASE_DIR/frontend'"
+
+    - rsync -av --delete backend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/dist/"
+    - rsync -av --delete backend/package.json backend/package-lock.json backend/tsconfig.json backend/prisma/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/"
+    - rsync -av --delete frontend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/frontend/dist/"
+
+    - ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd '$RELEASE_DIR/backend' && npm ci --omit=dev && npx prisma generate && npx prisma migrate deploy"
+    - ssh "$DEPLOY_USER@$DEPLOY_HOST" "ln -sfn '$RELEASE_DIR' '$DEPLOY_PATH/current' && sudo systemctl restart fallakte-api.service"
+  only:
+    - main
+    - master
+  environment:
+    name: production
