@@ -1,0 +1,80 @@
+// Prisma-Schema für die BEM-Fallakte
+// Doku: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Status eines BEM-Falls
+enum BemStatus {
+  aktiv
+  offen
+  ausstehend
+  abgeschlossen
+}
+
+/// Ein BEM-Fall (Berechtigte:r Beschäftigte:r)
+model Case {
+  id              Int       @id @default(autoincrement())
+  vorname         String
+  nachname        String
+  status          BemStatus @default(offen)
+  /// Datum der BEM-Berechtigung als Anzeigewert, z. B. "12.03.2024"
+  berechtigtSeit  String
+  /// Letzte Aktivität als Anzeigewert, z. B. "gestern"
+  letzteAktivitaet String   @default("")
+  abteilung       String
+  firma           String    @default("")
+  sektor          String    @default("")
+  email           String    @default("")
+
+  documents       FormDocument[]
+  kfzaAssessments KfzaAssessment[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("cases")
+}
+
+/// Ein gespeichertes Formular/Dokument zu einem Fall
+/// (anschreiben, datenschutz, info, analyse, massnahmen, beendigung, vereinbarung)
+model FormDocument {
+  id        Int      @id @default(autoincrement())
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId    Int
+  /// Dokumenttyp (entspricht DocType im Frontend)
+  type      String
+  /// Beliebige Formularinhalte als JSON
+  payload   Json     @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId])
+  @@map("form_documents")
+}
+
+/// Eine ausgefüllte KFZA-Auswertung zu einem Fall
+model KfzaAssessment {
+  id              Int      @id @default(autoincrement())
+  case            Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId          Int
+  sektor          String   @default("")
+  /// Antworten je Frage, z. B. { "F1": 4, "F2": 2, ... }
+  answers         Json     @default("{}")
+  /// Frei beschriebene zusätzliche Belastungen
+  customBelastungen Json   @default("[]")
+  criticalCount   Int      @default(0)
+  totalQuestions  Int      @default(0)
+
+  createdAt       DateTime @default(now())
+
+  @@index([caseId])
+  @@map("kfza_assessments")
+}
