@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { NextFunction, Request, Response, Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 
@@ -7,7 +7,7 @@ export const casesRouter = Router();
 const VALID_STATUS = ['aktiv', 'offen', 'ausstehend', 'abgeschlossen'];
 
 /** GET /api/cases – alle Fälle (neueste zuerst) */
-casesRouter.get('/', async (_req, res, next) => {
+casesRouter.get('/', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const cases = await prisma.case.findMany({ orderBy: { id: 'asc' } });
     res.json(cases);
@@ -17,7 +17,7 @@ casesRouter.get('/', async (_req, res, next) => {
 });
 
 /** GET /api/cases/:id – einzelner Fall inkl. Dokumente und KFZA */
-casesRouter.get('/:id', async (req, res, next) => {
+casesRouter.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = Number(req.params.id);
     const found = await prisma.case.findUnique({
@@ -35,7 +35,7 @@ casesRouter.get('/:id', async (req, res, next) => {
 });
 
 /** POST /api/cases – neuen Fall anlegen */
-casesRouter.post('/', async (req, res, next) => {
+casesRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { vorname, nachname, status, berechtigtSeit, letzteAktivitaet, abteilung, firma, sektor, email } = req.body ?? {};
     if (!vorname || !nachname) {
@@ -66,7 +66,7 @@ casesRouter.post('/', async (req, res, next) => {
 });
 
 /** PATCH /api/cases/:id – Fall aktualisieren */
-casesRouter.patch('/:id', async (req, res, next) => {
+casesRouter.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = Number(req.params.id);
     const { status } = req.body ?? {};
@@ -86,7 +86,7 @@ casesRouter.patch('/:id', async (req, res, next) => {
 });
 
 /** DELETE /api/cases/:id – Fall löschen */
-casesRouter.delete('/:id', async (req, res, next) => {
+casesRouter.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = Number(req.params.id);
     await prisma.case.delete({ where: { id } });

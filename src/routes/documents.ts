@@ -1,11 +1,11 @@
-import { Router } from 'express';
+import { NextFunction, Request, Response, Router } from 'express';
 import { prisma } from '../db.js';
 
 /** Mit mergeParams, da unter /api/cases/:caseId/documents gemountet */
 export const documentsRouter = Router({ mergeParams: true });
 
 /** GET /api/cases/:caseId/documents – alle Dokumente eines Falls */
-documentsRouter.get('/', async (req, res, next) => {
+documentsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const caseId = Number((req.params as { caseId: string }).caseId);
     const docs = await prisma.formDocument.findMany({
@@ -19,7 +19,7 @@ documentsRouter.get('/', async (req, res, next) => {
 });
 
 /** POST /api/cases/:caseId/documents – Formular speichern */
-documentsRouter.post('/', async (req, res, next) => {
+documentsRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const caseId = Number((req.params as { caseId: string }).caseId);
     const { type, payload } = req.body ?? {};

@@ -2,9 +2,6 @@ stages:
   - build
   - deploy
 
-variables:
-  NODE_ENV: production
-
 build:
   stage: build
   tags: [deploy]
