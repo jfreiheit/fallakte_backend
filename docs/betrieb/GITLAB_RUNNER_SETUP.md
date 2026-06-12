@@ -104,13 +104,16 @@ sudo -u gitlab-runner -H ssh-keygen -t ed25519 -C "gitlab-runner@debian13" -f /h
 
 Den öffentlichen Key in den `~/.ssh/authorized_keys` des Deploy-Users auf dem Zielserver eintragen.
 
+Wichtig: Falls die Datei noch nicht existiert, muss sie ausdrücklich angelegt werden.
+
 Beispiel auf dem Zielserver:
 
 ```bash
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
-cat /home/gitlab-runner/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+touch ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
+cat /home/gitlab-runner/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
 ```
 
 ---
@@ -177,6 +180,8 @@ Im GitLab-Projekt unter Settings → CI/CD → Variables:
 - `DEPLOY_USER` = z. B. `gitlab-runner`
 - `DEPLOY_HOST` = z. B. `141.45.191.186`
 - `DEPLOY_PATH` = z. B. `/opt/fallakte`
+  - Die Deployment-Logik verwendet dann automatisch `"$DEPLOY_PATH/releases/fallakte"` als festes Release-Verzeichnis.
+  - Dadurch wird bei jedem Deploy auf denselben Ordner geschrieben; ein `CI_COMMIT_SHA`-Suffix wird nicht mehr verwendet.
 
 ---
 

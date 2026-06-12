@@ -52,7 +52,7 @@ deploy:
     - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts || true
 
     - export SSH_OPTS='-i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o UserKnownHostsFile=~/.ssh/known_hosts'
-    - RELEASE_DIR="$DEPLOY_PATH/releases/$CI_COMMIT_SHA"
+    - RELEASE_DIR="$DEPLOY_PATH/releases/fallakte"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR/backend' '$RELEASE_DIR/frontend'"
 
     - rsync -av --delete -e "ssh $SSH_OPTS" backend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/dist/"
