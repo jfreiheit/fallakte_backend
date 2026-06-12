@@ -71,7 +71,7 @@ Danach sollte `node -v` und `npm -v` funktionieren. Falls du bereits NodeSource-
 
 ## 4. Runner darf Deploy-Befehle ausführen
 
-Der GitLab-Runner läuft normalerweise als Benutzer `gitlab-runner`. Damit der Deploy-Schritt `sudo systemctl restart ...` ausführen kann, muss dieser Nutzer in sudo ohne Passwort erlaubt sein.
+Der GitLab-Runner läuft normalerweise als Benutzer `gitlab-runner`. Damit der Deploy-Schritt `sudo apt-get ...` und `sudo systemctl restart ...` ausführen kann, muss dieser Nutzer in sudo ohne Passwort erlaubt sein.
 
 Datei erstellen:
 
@@ -82,7 +82,9 @@ sudo visudo -f /etc/sudoers.d/gitlab-runner
 Inhalt:
 
 ```sudoers
-gitlab-runner ALL=(root) NOPASSWD: /bin/systemctl restart fallakte-api.service
+gitlab-runner ALL=(root) NOPASSWD: /usr/bin/apt-get update, \
+  /usr/bin/apt-get install -y *, \
+  /bin/systemctl restart fallakte-api.service
 ```
 
 Wenn du später weitere Befehle brauchst, ergänze sie dort.

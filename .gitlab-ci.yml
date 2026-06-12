@@ -38,7 +38,7 @@ deploy:
     - job: build
       artifacts: true
   script:
-    - apt-get update && apt-get install -y --no-install-recommends openssh-client rsync bash
+    - sudo -n apt-get update && sudo -n apt-get install -y --no-install-recommends openssh-client rsync bash
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
