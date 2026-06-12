@@ -168,9 +168,14 @@ Alternativ kannst du den Token auch nur für den `gitlab-runner`-Benutzer unter 
 
 Im GitLab-Projekt unter Settings → CI/CD → Variables:
 
-- `SSH_PRIVATE_KEY` = privater SSH-Key des Deploy-Users (die zugehörige öffentliche Key-Datei muss in `~/.ssh/authorized_keys` des Ziel-Servers liegen)
-- `DEPLOY_USER` = z. B. `deploy`
-- `DEPLOY_HOST` = z. B. `192.168.1.50`
+- `SSH_PRIVATE_KEY` = als GitLab-Variable vom Typ `File` anlegen, nicht als `Masked`-Wert.
+  - Grund: GitLab erlaubt bei `Masked` keine Whitespace-/Zeilenumbruchwerte; ein SSH-Private-Key besteht aber aus mehreren Zeilen.
+  - Den kompletten Inhalt der privaten SSH-Key-Datei einfügen, z. B. `/home/deploy/.ssh/id_ed25519` oder `/home/gitlab-runner/.ssh/id_ed25519`.
+  - Nicht den öffentlichen Key (`.pub`) eintragen.
+  - Nicht die Passphrase, sondern den tatsächlichen privaten Schlüssel inklusive `-----BEGIN OPENSSH PRIVATE KEY----- ... -----END OPENSSH PRIVATE KEY-----`.
+  - Die dazugehörige öffentliche Key-Datei muss auf dem Zielserver in `~/.ssh/authorized_keys` des Deploy-Users liegen.
+- `DEPLOY_USER` = z. B. `gitlab-runner`
+- `DEPLOY_HOST` = z. B. `141.45.191.186`
 - `DEPLOY_PATH` = z. B. `/opt/fallakte`
 
 ---

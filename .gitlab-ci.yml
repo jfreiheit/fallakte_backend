@@ -41,11 +41,11 @@ deploy:
     - set -euo pipefail
     - sudo -n apt-get update && sudo -n apt-get install -y --no-install-recommends openssh-client rsync bash
     - install -d -m 700 ~/.ssh
-    - test -n "$SSH_PRIVATE_KEY"
+    - test -n "${SSH_PRIVATE_KEY:-}"
     - test -n "$DEPLOY_USER"
     - test -n "$DEPLOY_HOST"
     - test -n "$DEPLOY_PATH"
-    - printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - cp "$SSH_PRIVATE_KEY" ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
     - touch ~/.ssh/known_hosts
     - chmod 600 ~/.ssh/known_hosts
