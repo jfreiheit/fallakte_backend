@@ -1,11 +1,11 @@
-import { Router } from 'express';
+import { NextFunction, Request, Response, Router } from 'express';
 import { prisma } from '../db.js';
 
 /** Mit mergeParams, da unter /api/cases/:caseId/kfza gemountet */
 export const kfzaRouter = Router({ mergeParams: true });
 
 /** GET /api/cases/:caseId/kfza – alle KFZA-Auswertungen eines Falls */
-kfzaRouter.get('/', async (req, res, next) => {
+kfzaRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const caseId = Number((req.params as { caseId: string }).caseId);
     const list = await prisma.kfzaAssessment.findMany({
@@ -19,7 +19,7 @@ kfzaRouter.get('/', async (req, res, next) => {
 });
 
 /** POST /api/cases/:caseId/kfza – KFZA-Auswertung speichern */
-kfzaRouter.post('/', async (req, res, next) => {
+kfzaRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const caseId = Number((req.params as { caseId: string }).caseId);
     const { sektor, answers, customBelastungen, criticalCount, totalQuestions } = req.body ?? {};
