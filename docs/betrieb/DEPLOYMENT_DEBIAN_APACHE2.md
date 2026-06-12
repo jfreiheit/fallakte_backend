@@ -177,8 +177,11 @@ Aktivieren:
 ```bash
 sudo a2enmod proxy proxy_http headers rewrite
 sudo a2ensite fallakte.conf
+sudo apachectl configtest
 sudo systemctl reload apache2
 ```
+
+Falls der Apache-Configtest Fehler zeigt, muss die Konfiguration zuerst korrigiert werden, bevor der Dienst neu geladen wird.
 
 ### 4.2 HTTPS mit Let’s Encrypt
 

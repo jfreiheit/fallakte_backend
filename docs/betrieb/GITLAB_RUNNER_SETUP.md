@@ -50,11 +50,22 @@ sudo gitlab-runner register \
 
 ## 3. nötige Pakete für den Runner
 
-Der Runner führt Shell-Befehle aus. Damit die Pipeline läuft, müssen diese Tools vorhanden sein:
+Der Runner führt Shell-Befehle aus. Damit die Pipeline läuft, müssen diese Tools vorhanden sein.
+
+Wichtig: Auf Debian 13 sollte Node.js über das offizielle NodeSource-Repo installiert werden. Die Debian-Paketquelle kann bei `nodejs` + `npm` zu einem Konflikt führen. Falls bereits `npm` aus Debian vorhanden ist, installiere nur die fehlenden Basiswerkzeuge und lasse `nodejs`/`npm` unverändert:
 
 ```bash
-sudo apt install -y nodejs npm rsync openssh-client sudo
+sudo apt install -y rsync openssh-client sudo
 ```
+
+Wenn `nodejs` oder `npm` auf dem Server fehlgeschlagen ist oder nicht korrekt vorhanden ist, installiere Node.js sauber über NodeSource:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+
+Danach sollte `node -v` und `npm -v` funktionieren. Falls du bereits NodeSource-Installationen verwendest, nicht zusätzlich `apt install -y npm` aus Debian ausführen.
 
 ---
 
@@ -102,7 +113,56 @@ chmod 600 ~/.ssh/authorized_keys
 
 ---
 
-## 6. GitLab-Variablen setzen
+## 6. Passwort oder Token dauerhaft hinterlegen
+
+Die sauberste Lösung ist: kein Passwort, sondern einen SSH-Deploy-Key verwenden.
+
+### Variante A: SSH-Deploy-Key (empfohlen)
+
+1. Auf dem Server als `gitlab-runner` oder `deploy`-Benutzer einen Key erzeugen:
+
+   ```bash
+   sudo -u gitlab-runner -H ssh-keygen -t ed25519 -C "gitlab-runner@debian13" -f /home/gitlab-runner/.ssh/id_ed25519
+   ```
+
+2. Den öffentlichen Key `id_ed25519.pub` in GitLab eintragen:
+   - GitLab → Preferences → SSH Keys (für den eigenen Nutzer) oder
+   - Projekt → Settings → Repository → Deploy keys
+
+3. Das Remote-Repository dann mit SSH-URL verwenden:
+
+   ```bash
+   git remote set-url origin git@gitlab.example.com:GROUP/REPO.git
+   ```
+
+Damit muss bei `git pull` oder `git fetch` nie mehr ein Passwort eingegeben werden.
+
+### Variante B: HTTPS + Personal Access Token (PAT)
+
+Wenn du stattdessen HTTPS verwendest, erzeugst du in GitLab einen Personal Access Token mit Rechten für das Repo (z. B. `read_repository`, `write_repository`).
+
+Dann auf dem Server einmal konfigurieren:
+
+```bash
+git config --global credential.helper store
+```
+
+Und danach den Token einmal speichern:
+
+```bash
+printf 'https://<USER>:<PAT>@gitlab.example.com\n' >> ~/.git-credentials
+```
+
+Alternativ kannst du den Token auch nur für den `gitlab-runner`-Benutzer unter `/home/gitlab-runner/.git-credentials` speichern. Wichtig: Der Token wird dann als Klartext-Datei abgelegt – nur für den Server-Benutzer und mit passenden Dateirechten verwenden.
+
+### Empfehlung für diesen Server
+
+- Für die CI/CD-Deploy-Pipeline: SSH-Deploy-Key verwenden.
+- Für manuelle `git pull`-Aufrufe auf dem Server: ebenfalls SSH-Deploy-Key verwenden, weil das am zuverlässigsten und sichersten ist.
+
+---
+
+## 7. GitLab-Variablen setzen
 
 Im GitLab-Projekt unter Settings → CI/CD → Variables:
 
@@ -113,7 +173,7 @@ Im GitLab-Projekt unter Settings → CI/CD → Variables:
 
 ---
 
-## 7. Runner-Status prüfen
+## 8. Runner-Status prüfen
 
 ```bash
 sudo systemctl status gitlab-runner
@@ -122,6 +182,6 @@ sudo gitlab-runner list
 
 ---
 
-## 8. Testlauf
+## 9. Testlauf
 
 Ein Test-Pipeline sollte auf `main` oder `master` laufen. Wenn der Runner korrekt eingerichtet ist, sollte der `deploy`-Job auf dem Server landen.
