@@ -7,6 +7,7 @@ variables:
 
 build:
   stage: build
+  tags: [deploy]
   image: node:22
   script:
     - echo "Build backend"
@@ -34,6 +35,7 @@ build:
 
 deploy:
   stage: deploy
+  tags: [deploy]
   image: alpine:3.20
   needs:
     - job: build
