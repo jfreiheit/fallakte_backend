@@ -168,7 +168,7 @@ Alternativ kannst du den Token auch nur für den `gitlab-runner`-Benutzer unter 
 
 Im GitLab-Projekt unter Settings → CI/CD → Variables:
 
-- `SSH_PRIVATE_KEY` = privater SSH-Key für den Runner
+- `SSH_PRIVATE_KEY` = privater SSH-Key des Deploy-Users (die zugehörige öffentliche Key-Datei muss in `~/.ssh/authorized_keys` des Ziel-Servers liegen)
 - `DEPLOY_USER` = z. B. `deploy`
 - `DEPLOY_HOST` = z. B. `192.168.1.50`
 - `DEPLOY_PATH` = z. B. `/opt/fallakte`
