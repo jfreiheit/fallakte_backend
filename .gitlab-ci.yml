@@ -49,9 +49,9 @@ deploy:
     - export SSH_OPTS="-i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
     - RELEASE_DIR="$DEPLOY_PATH/releases/fallakte"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR/backend' '$RELEASE_DIR/frontend'"
-    - rsync -av --delete -e "ssh $SSH_OPTS" backend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/dist/"
-    - rsync -av --delete -e "ssh $SSH_OPTS" backend/package.json backend/package-lock.json backend/tsconfig.json backend/prisma/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/"
-    - rsync -av --delete -e "ssh $SSH_OPTS" frontend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/frontend/dist/"
+    - rsync -rtv --delete -e "ssh $SSH_OPTS" backend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/dist/"
+    - rsync -rtv --delete -e "ssh $SSH_OPTS" backend/package.json backend/package-lock.json backend/tsconfig.json backend/prisma/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/"
+    - rsync -rtv --delete -e "ssh $SSH_OPTS" frontend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/frontend/dist/"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "cd '$RELEASE_DIR/backend' && npm ci --omit=dev && npx prisma generate && npx prisma migrate deploy"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "ln -sfn '$RELEASE_DIR' '$DEPLOY_PATH/current' && sudo systemctl restart fallakte-api.service"
   only:
