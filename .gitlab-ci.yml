@@ -41,25 +41,16 @@ deploy:
     - set -euo pipefail
     - sudo -n apt-get update && sudo -n apt-get install -y --no-install-recommends openssh-client rsync bash
     - install -d -m 700 ~/.ssh
-    - test -n "${SSH_PRIVATE_KEY:-}"
-    - test -n "$DEPLOY_USER"
-    - test -n "$DEPLOY_HOST"
-    - test -n "$DEPLOY_PATH"
-    - cat "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
-    - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keygen -y -f ~/.ssh/id_ed25519 >/dev/null
     - touch ~/.ssh/known_hosts
     - chmod 600 ~/.ssh/known_hosts
     - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts || true
-
-    - export SSH_OPTS='-i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o UserKnownHostsFile=~/.ssh/known_hosts'
+    - ssh-keygen -y -f "$SSH_PRIVATE_KEY" >/dev/null
+    - export SSH_OPTS="-i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o UserKnownHostsFile=~/.ssh/known_hosts"
     - RELEASE_DIR="$DEPLOY_PATH/releases/fallakte"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR/backend' '$RELEASE_DIR/frontend'"
-
     - rsync -av --delete -e "ssh $SSH_OPTS" backend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/dist/"
     - rsync -av --delete -e "ssh $SSH_OPTS" backend/package.json backend/package-lock.json backend/tsconfig.json backend/prisma/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/"
     - rsync -av --delete -e "ssh $SSH_OPTS" frontend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/frontend/dist/"
-
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "cd '$RELEASE_DIR/backend' && npm ci --omit=dev && npx prisma generate && npx prisma migrate deploy"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "ln -sfn '$RELEASE_DIR' '$DEPLOY_PATH/current' && sudo systemctl restart fallakte-api.service"
   only:
