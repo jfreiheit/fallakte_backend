@@ -54,7 +54,7 @@ deploy:
     - rsync -rlvO --delete -e "ssh $SSH_OPTS" frontend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/frontend/dist/"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "
         cd '$RELEASE_DIR/backend' && 
-        ln -sfn /opt/fallakte/.env .env &&
+        cp /opt/fallakte/.env .env &&
         npm ci --omit=dev && 
         npx prisma generate && 
         npx prisma migrate deploy"
