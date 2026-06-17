@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import { authRouter } from './routes/auth.js';
+import { usersRouter } from './routes/users.js';
 import { casesRouter } from './routes/cases.js';
 import { documentsRouter } from './routes/documents.js';
 import { kfzaRouter } from './routes/kfza.js';
@@ -18,6 +20,8 @@ app.get('/api/health', (_req, res) => {
 });
 
 // Routen
+app.use('/api/auth', authRouter);
+app.use('/api/users', usersRouter);
 app.use('/api/cases', casesRouter);
 app.use('/api/cases/:caseId/documents', documentsRouter);
 app.use('/api/cases/:caseId/kfza', kfzaRouter);

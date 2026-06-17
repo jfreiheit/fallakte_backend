@@ -10,12 +10,31 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Rolle eines Systembenutzers
+enum UserRole {
+  admin
+  fallmanager
+}
+
 /// Status eines BEM-Falls
 enum BemStatus {
   aktiv
   offen
   ausstehend
   abgeschlossen
+}
+
+/// Systembenutzer (Admin oder Fallmanager)
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  role         UserRole
+  cases        Case[]
+
+  createdAt    DateTime @default(now())
+
+  @@map("users")
 }
 
 /// Ein BEM-Fall (Berechtigte:r Beschäftigte:r)
@@ -33,12 +52,17 @@ model Case {
   sektor          String    @default("")
   email           String    @default("")
 
+  /// Zuständiger Fallmanager (null wenn Benutzer gelöscht wurde)
+  userId          Int?
+  user            User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
   documents       FormDocument[]
   kfzaAssessments KfzaAssessment[]
 
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  @@index([userId])
   @@map("cases")
 }
 

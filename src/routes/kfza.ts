@@ -1,8 +1,11 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import { prisma } from '../db.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 
 /** Mit mergeParams, da unter /api/cases/:caseId/kfza gemountet */
 export const kfzaRouter = Router({ mergeParams: true });
+
+kfzaRouter.use(requireAuth, requireRole('fallmanager'));
 
 /** GET /api/cases/:caseId/kfza – alle KFZA-Auswertungen eines Falls */
 kfzaRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {

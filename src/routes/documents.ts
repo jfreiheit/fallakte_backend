@@ -1,8 +1,11 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import { prisma } from '../db.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 
 /** Mit mergeParams, da unter /api/cases/:caseId/documents gemountet */
 export const documentsRouter = Router({ mergeParams: true });
+
+documentsRouter.use(requireAuth, requireRole('fallmanager'));
 
 /** GET /api/cases/:caseId/documents – alle Dokumente eines Falls */
 documentsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
