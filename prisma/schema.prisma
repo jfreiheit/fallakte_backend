@@ -51,6 +51,8 @@ model Case {
   firma           String    @default("")
   sektor          String    @default("")
   email           String    @default("")
+  /// Gewünschte Interessenvertretungen bei der Teilnahme, z. B. ["betriebsrat","schwerbehinderung"]
+  interessenvertretung String[] @default([])
 
   /// Zuständiger Fallmanager (null wenn Benutzer gelöscht wurde)
   userId          Int?
@@ -58,6 +60,8 @@ model Case {
 
   documents       FormDocument[]
   kfzaAssessments KfzaAssessment[]
+  attachments     Attachment[]
+  termine         Termin[]
 
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -101,4 +105,48 @@ model KfzaAssessment {
 
   @@index([caseId])
   @@map("kfza_assessments")
+}
+
+/// Ein hochgeladenes Dokument (Word/PDF), einem BEM-Schritt zugeordnet
+/// (info, analyse, massnahmen, beendigung, kfza, vereinbarung)
+model Attachment {
+  id         Int      @id @default(autoincrement())
+  case       Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId     Int
+  /// BEM-Schritt, dem die Datei zugeordnet ist (entspricht DocType im Frontend)
+  docType    String
+  /// Ursprünglicher Dateiname (nur zur Anzeige, kein Pfadbestandteil)
+  filename   String
+  /// Dateiname im Upload-Verzeichnis (zufällig, verhindert Kollisionen/Path-Traversal)
+  storedName String   @unique
+  mimeType   String
+  size       Int
+
+  uploadedAt DateTime @default(now())
+
+  @@index([caseId, docType])
+  @@map("attachments")
+}
+
+/// Ein Termin (geplant oder durchgeführt) zu einem BEM-Schritt, Teil des
+/// Bereichs "Status und Planung" in der Fallakte. Bewusst getrennt von
+/// FormDocument.createdAt: Das Datum eines Termins ist der fachliche
+/// Gesprächs-/Ausführungstermin, nicht der Zeitpunkt, an dem ein Formular
+/// in der App gespeichert wurde.
+model Termin {
+  id        Int      @id @default(autoincrement())
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  caseId    Int
+  /// BEM-Schritt, dem der Termin zugeordnet ist (entspricht DocType im Frontend)
+  docType   String
+  datum     DateTime
+  /// 'geplant' | 'durchgefuehrt'
+  status    String   @default("geplant")
+  notiz     String   @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId, docType])
+  @@map("termine")
 }

@@ -7,6 +7,14 @@ export const casesRouter = Router();
 
 const VALID_STATUS = ['aktiv', 'offen', 'ausstehend', 'abgeschlossen'];
 
+/** Erlaubte Interessenvertretungen (entspricht INTERESSENVERTRETUNG_OPTIONS im Frontend) */
+const VALID_INTERESSENVERTRETUNG = ['betriebsrat', 'gleichstellung', 'schwerbehinderung'];
+
+/** Prüft, dass `value` ein Array aus ausschließlich erlaubten Interessenvertretungs-Keys ist */
+function isValidInteressenvertretung(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((v) => VALID_INTERESSENVERTRETUNG.includes(v));
+}
+
 // Alle Case-Routen erfordern Fallmanager-Rolle
 casesRouter.use(requireAuth, requireRole('fallmanager'));
 
@@ -47,13 +55,17 @@ casesRouter.get('/:id', async (req: Request, res: Response, next: NextFunction) 
 casesRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.sub;
-    const { vorname, nachname, status, berechtigtSeit, letzteAktivitaet, abteilung, firma, sektor, email } = req.body ?? {};
+    const { vorname, nachname, status, berechtigtSeit, letzteAktivitaet, abteilung, firma, sektor, email, interessenvertretung } = req.body ?? {};
     if (!vorname || !nachname) {
       res.status(400).json({ error: 'Vorname und Nachname sind erforderlich.' });
       return;
     }
     if (status && !VALID_STATUS.includes(status)) {
       res.status(400).json({ error: `Ungültiger Status: ${status}` });
+      return;
+    }
+    if (interessenvertretung !== undefined && !isValidInteressenvertretung(interessenvertretung)) {
+      res.status(400).json({ error: `Ungültige Interessenvertretung: ${interessenvertretung}` });
       return;
     }
     const created = await prisma.case.create({
@@ -67,6 +79,7 @@ casesRouter.post('/', async (req: Request, res: Response, next: NextFunction) =>
         firma: firma ?? '',
         sektor: sektor ?? '',
         email: email ?? '',
+        interessenvertretung: interessenvertretung ?? [],
         userId,
       },
     });
@@ -86,12 +99,29 @@ casesRouter.patch('/:id', async (req: Request, res: Response, next: NextFunction
       res.status(404).json({ error: 'Fall nicht gefunden.' });
       return;
     }
-    const { status } = req.body ?? {};
-    if (status && !VALID_STATUS.includes(status)) {
+    const { vorname, nachname, status, berechtigtSeit, abteilung, firma, sektor, email, interessenvertretung } = req.body ?? {};
+    if (status !== undefined && !VALID_STATUS.includes(status)) {
       res.status(400).json({ error: `Ungültiger Status: ${status}` });
       return;
     }
-    const updated = await prisma.case.update({ where: { id }, data: req.body ?? {} });
+    if (interessenvertretung !== undefined && !isValidInteressenvertretung(interessenvertretung)) {
+      res.status(400).json({ error: `Ungültige Interessenvertretung: ${interessenvertretung}` });
+      return;
+    }
+    // Explizite Feldliste statt req.body direkt zu übernehmen: verhindert,
+    // dass z. B. userId per Mass Assignment umgeschrieben werden kann.
+    const data: Prisma.CaseUpdateInput = {};
+    if (vorname !== undefined) data.vorname = vorname;
+    if (nachname !== undefined) data.nachname = nachname;
+    if (status !== undefined) data.status = status;
+    if (berechtigtSeit !== undefined) data.berechtigtSeit = berechtigtSeit;
+    if (abteilung !== undefined) data.abteilung = abteilung;
+    if (firma !== undefined) data.firma = firma;
+    if (sektor !== undefined) data.sektor = sektor;
+    if (email !== undefined) data.email = email;
+    if (interessenvertretung !== undefined) data.interessenvertretung = interessenvertretung;
+
+    const updated = await prisma.case.update({ where: { id }, data });
     res.json(updated);
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {

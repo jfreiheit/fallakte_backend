@@ -6,6 +6,8 @@ import { usersRouter } from './routes/users.js';
 import { casesRouter } from './routes/cases.js';
 import { documentsRouter } from './routes/documents.js';
 import { kfzaRouter } from './routes/kfza.js';
+import { attachmentsRouter } from './routes/attachments.js';
+import { termineRouter } from './routes/termine.js';
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3000);
@@ -25,6 +27,8 @@ app.use('/api/users', usersRouter);
 app.use('/api/cases', casesRouter);
 app.use('/api/cases/:caseId/documents', documentsRouter);
 app.use('/api/cases/:caseId/kfza', kfzaRouter);
+app.use('/api/cases/:caseId/attachments', attachmentsRouter);
+app.use('/api/cases/:caseId/termine', termineRouter);
 
 // 404 für unbekannte API-Pfade
 app.use('/api', (_req, res) => {
