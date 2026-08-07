@@ -22,3 +22,4 @@ es eine eigene Markdown-Datei mit:
 | 2026-08-07 | Gewünschte Interessenvertretung im Profil angeben | [interessenvertretung.md](./interessenvertretung.md) |
 | 2026-08-07 | Neuer Bereich „Status und Planung“ mit Terminen je BEM-Schritt | [status-und-planung.md](./status-und-planung.md) |
 | 2026-08-07 | Anwenderhandbuch per Link in die Anwendung eingebunden (auch ohne Login) | [handbuch-verlinkung.md](./handbuch-verlinkung.md) |
+| 2026-08-07 | Produktions-Ausfall behoben: Deploy-Pipeline löschte `backend/dist/` wieder | [deploy-rsync-delete-bug.md](./deploy-rsync-delete-bug.md) |

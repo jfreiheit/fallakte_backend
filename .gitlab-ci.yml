@@ -50,7 +50,7 @@ deploy:
     - RELEASE_DIR="$DEPLOY_PATH/releases/fallakte"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$RELEASE_DIR/backend' '$RELEASE_DIR/frontend'"
     - rsync -rlvO --delete -e "ssh $SSH_OPTS" backend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/dist/"
-    - rsync -rlvO --delete -e "ssh $SSH_OPTS" backend/package.json backend/package-lock.json backend/tsconfig.json backend/prisma/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/"
+    - rsync -rlvO -e "ssh $SSH_OPTS" backend/package.json backend/package-lock.json backend/tsconfig.json backend/prisma/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/backend/"
     - rsync -rlvO --delete -e "ssh $SSH_OPTS" frontend/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$RELEASE_DIR/frontend/dist/"
     - ssh $SSH_OPTS "$DEPLOY_USER@$DEPLOY_HOST" "
         cd '$RELEASE_DIR/backend' && 
