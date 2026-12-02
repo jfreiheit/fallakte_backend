@@ -1,0 +1,11 @@
+# Tägliche Sicherung der BEM-Fallakte (US-10) – installiert nach /etc/systemd/system/
+[Unit]
+Description=Sicherung der BEM-Fallakte (Datenbank + Uploads)
+Requires=postgresql.service
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fallakte-backup
+Nice=10
+IOSchedulingClass=idle

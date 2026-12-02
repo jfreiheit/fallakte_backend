@@ -31,10 +31,45 @@ Die Platte ist klein (9,8 GB). Größte Verbraucher und was man tun kann:
 
 ## Backups
 
-> **Offen:** Ein automatisches Backup von Datenbank (`gaw`) und `/opt/fallakte/shared/uploads` ist noch nicht eingerichtet.
-> Vor der Umstellung auf das Spring-Boot-Backend (US-04.11) wird es benötigt; bis dahin vor riskanten Änderungen manuell:
->
-> ```bash
-> sudo -u postgres pg_dump -Fc gaw > /root/gaw-$(date +%F).dump
-> tar czf /root/uploads-$(date +%F).tgz -C /opt/fallakte/shared uploads
-> ```
+Zwei Ebenen (US-10, #55):
+
+1. **VM-Sicherung durch die HTW** – täglich, ganzer Server, zweiter Standort.
+2. **Konsistente Anwendungssicherung** – täglich **01:30 Uhr** (vor der VM-Sicherung) durch `fallakte-backup.timer`:
+   `pg_dump -Fc` der Datenbank `gaw` und `tar` von `/opt/fallakte/shared/uploads` nach `/var/backups/fallakte/`
+   (nur root, 7 Tage). Die VM-Sicherung enthält damit immer einen sauberen, einzeln wiederherstellbaren Stand –
+   ein Abbild der laufenden Datenbank allein wäre nur „absturzkonsistent“.
+
+Dateien im Repo: [`ops/backup/`](../../ops/backup/) (Skript, Status-Skript, systemd-Service und -Timer).
+
+### Prüfen
+
+```bash
+fallakte-backup-status          # Alter der letzten Sicherung, vorhandene Dateien, nächster Lauf (Exit 1 = älter als 26 h)
+journalctl -u fallakte-backup -n 20
+systemctl --failed              # ein fehlgeschlagener Lauf erscheint hier
+```
+
+### Sofort sichern (z. B. vor riskanten Änderungen)
+
+```bash
+systemctl start fallakte-backup && fallakte-backup-status
+```
+
+### Installation (einmalig, als root)
+
+Dateien aus einem festen Commit laden und Prüfsummen vergleichen (Werte stehen im Installations-Kommentar von #56):
+
+```bash
+C=<commit>; B=https://raw.githubusercontent.com/jfreiheit/fallakte_backend/$C/ops/backup
+curl -fsSL -o /usr/local/sbin/fallakte-backup        $B/fallakte-backup.sh
+curl -fsSL -o /usr/local/sbin/fallakte-backup-status $B/fallakte-backup-status.sh
+curl -fsSL -o /etc/systemd/system/fallakte-backup.service $B/fallakte-backup.service
+curl -fsSL -o /etc/systemd/system/fallakte-backup.timer   $B/fallakte-backup.timer
+sha256sum /usr/local/sbin/fallakte-backup* /etc/systemd/system/fallakte-backup.*   # mit den veröffentlichten Werten vergleichen
+chmod 755 /usr/local/sbin/fallakte-backup /usr/local/sbin/fallakte-backup-status
+systemctl daemon-reload && systemctl enable --now fallakte-backup.timer
+```
+
+### Wiederherstellen
+
+Anleitung folgt mit dem Wiederherstellungstest (#57).
