@@ -1,0 +1,26 @@
+# Spike US-03.1 (#12): Erreichen GitHub-gehostete Runner gaw.f4.htw-berlin.de?
+# Reiner Verbindungstest ohne Zugangsdaten. Wird nach dem Spike nicht gemergt.
+name: Spike – Erreichbarkeit gaw
+on:
+  pull_request:
+    paths: [".github/workflows/spike-reachability.yml"]
+  workflow_dispatch:
+jobs:
+  reachability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HOST: gaw.f4.htw-berlin.de
+    steps:
+      - name: Öffentliche IP des Runners
+        run: curl -s https://api.ipify.org; echo
+      - name: DNS
+        run: getent hosts "$HOST" || echo "DNS FEHLGESCHLAGEN"
+      - name: TCP 443 (HTTPS)
+        run: nc -zv -w 10 "$HOST" 443 && echo "PORT 443 OFFEN" || echo "PORT 443 NICHT ERREICHBAR"
+      - name: HTTPS /api/health
+        run: curl -s -m 15 -o /dev/null -w "HTTP %{http_code}\n" "https://$HOST/api/health" || echo "HTTPS FEHLGESCHLAGEN"
+      - name: TCP 22 (SSH)
+        run: nc -zv -w 10 "$HOST" 22 && echo "PORT 22 OFFEN" || echo "PORT 22 NICHT ERREICHBAR"
+      - name: SSH-Banner / Host-Key
+        run: timeout 15 ssh-keyscan -T 10 "$HOST" 2>&1 | sed 's/ssh-[a-z0-9-]* .*/& (Key gekürzt)/' | cut -c1-80 || echo "SSH-KEYSCAN FEHLGESCHLAGEN"
