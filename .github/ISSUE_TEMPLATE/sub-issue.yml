@@ -1,0 +1,46 @@
+name: Sub-Issue
+description: Eine umsetzbare Teilaufgabe einer User Story (ein Feature-Branch, ein Pull Request)
+title: "US-XX.Y · "
+labels: ["sub-issue", "backend"]
+projects: ["jfreiheit/6"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nach dem Anlegen bitte in der User Story unter **Sub-issues → Add existing issue** verknüpfen.
+        Branch-Name: `feature/<Nummer dieses Issues>-<kurzname>`.
+  - type: input
+    id: parent
+    attributes:
+      label: User Story
+      description: Verweis auf die übergeordnete Story
+      placeholder: "jfreiheit/fallakte_backend#6"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Ziel
+      description: Was ist nach diesem Sub-Issue anders?
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Aufgaben
+      value: |
+        - [ ] …
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Fertig, wenn
+      description: Woran erkennt man, dass das Sub-Issue erledigt ist?
+    validations:
+      required: true
+  - type: input
+    id: branch
+    attributes:
+      label: Branch
+      placeholder: "feature/<Nr>-<kurzname>"

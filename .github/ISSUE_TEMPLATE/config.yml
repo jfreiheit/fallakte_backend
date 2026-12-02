@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Planungsboard (GitHub Project 6)
+    url: https://github.com/users/jfreiheit/projects/6
+    about: Übersicht aller User Stories und Sub-Issues für Frontend und Backend
