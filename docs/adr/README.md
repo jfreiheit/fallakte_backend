@@ -1,0 +1,11 @@
+# Architecture Decision Records (ADR)
+
+Jede grundsätzliche Entscheidung wird hier als kurzes Dokument festgehalten: **Kontext → Entscheidung → Alternativen → Konsequenzen**.
+ADRs werden nicht nachträglich umgeschrieben; wird eine Entscheidung revidiert, entsteht ein neues ADR, das das alte als *ersetzt* markiert.
+
+| Nr. | Titel | Status | Datum |
+|---|---|---|---|
+| [0001](./0001-getrennte-repositories.md) | Frontend und Backend in getrennten GitHub-Repositories | angenommen | 2026-12-02 |
+| [0002](./0002-deployment-self-hosted-runner.md) | Deployment über selbst gehosteten GitHub-Runner auf gaw | angenommen | 2026-12-02 |
+
+Vorlage: [0000-vorlage.md](./0000-vorlage.md)
