@@ -1,0 +1,68 @@
+# CI: bei jedem Pull Request und jedem Push auf main bauen und prüfen (GitHub-gehostete Runner).
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build und Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fallakte
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: fallakte_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fallakte" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Nur für die Wegwerf-Datenbank dieses CI-Laufs – keine echten Zugangsdaten
+      DATABASE_URL: postgresql://fallakte:ci-only-password@localhost:5432/fallakte_ci?schema=public
+      PORT: "3000"
+      CORS_ORIGIN: http://localhost:4200
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22   # wie in Produktion (gaw: Node 22.22)
+          cache: npm
+      - run: npm ci
+      - name: Build (prisma generate + tsc)
+        run: npm run build
+      - name: Typprüfung Seed
+        run: npx tsc --noEmit --module nodenext --moduleResolution nodenext --target es2022 --esModuleInterop --skipLibCheck prisma/seed.ts
+      - name: Zufällige Geheimnisse für diesen Lauf erzeugen
+        run: |
+          for v in JWT_SECRET SEED_ADMIN_PASSWORD SEED_FALLMANAGER_PASSWORD; do
+            val=$(openssl rand -base64 36 | tr -d '\n'); echo "::add-mask::$val"; echo "$v=$val" >> "$GITHUB_ENV"
+          done
+      - name: Migrationen auf leerer Datenbank
+        run: npx prisma migrate deploy
+      - name: Seed ohne Passwort-Variable muss abbrechen
+        run: |
+          if SEED_ADMIN_PASSWORD= npx tsx prisma/seed.ts; then echo "Seed lief ohne Passwort durch!"; exit 1; fi
+      - name: Seed mit Variablen
+        run: npx tsx prisma/seed.ts
+      - name: Smoke-Test – Server starten, Health und Login prüfen
+        run: |
+          node dist/index.js & PID=$!
+          curl -s --retry 20 --retry-delay 1 --retry-connrefused -f http://localhost:3000/api/health
+          echo
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/cases)" = 401
+          login() { curl -sf -H 'Content-Type: application/json' -d "{\"username\":\"$1\",\"password\":\"$2\"}" http://localhost:3000/api/auth/login | jq -r .token; }
+          FM=$(login maria.koch "$SEED_FALLMANAGER_PASSWORD"); test -n "$FM" && test "$FM" != null
+          ADMIN=$(login admin "$SEED_ADMIN_PASSWORD"); test -n "$ADMIN" && test "$ADMIN" != null
+          test "$(curl -sf -H "Authorization: Bearer $FM" http://localhost:3000/api/cases | jq length)" = 4
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $ADMIN" http://localhost:3000/api/cases)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"username":"admin","password":"falsch"}' http://localhost:3000/api/auth/login)" = 401
+          echo "Health, 401 ohne Token, Login Fallmanager (4 eigene Fälle), Admin 403 auf Fälle, falsches Passwort 401: OK"
+          kill $PID
