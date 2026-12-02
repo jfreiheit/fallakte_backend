@@ -22,15 +22,19 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 
 ## Produktion
 
-- Server `gaw.f4.htw-berlin.de` (Debian, Apache2 als Reverse-Proxy für `/api` → Port 3000, systemd-Dienst `fallakte-api`).
-- Konfiguration auf dem Server in `/opt/fallakte/.env`.
-- Claude hat **keinen** Root-SSH-Zugriff: Befehle für den Server dem Nutzer geben und Ausgabe zurückmelden lassen.
-- Deployment läuft derzeit noch über die alte GitLab-Pipeline (`.gitlab-ci.yml`); Umstellung auf GitHub Actions in US-03 (#11).
+- Server `gaw.f4.htw-berlin.de` (Debian 13, 2 GB RAM, Apache2 als Reverse-Proxy für `/api` → Port 3000, systemd-Dienst `fallakte-api`).
+- **Deployment automatisch** bei Merge auf `main`: Build auf GitHub-Runnern, Auslieferung durch Self-hosted Runner auf gaw
+  (`/opt/fallakte/backend/releases/<sha>`, Link `current`, Health-Check, automatischer Rückfall). Details: `docs/betrieb/`, ADR 0002.
+- GitHub erreicht gaw **nicht** per SSH (Firewall: SSH nur aus dem HTW-Netz) – nichts per SSH-Push planen.
+- Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`); Migrationen laufen per `ExecStartPre` im Dienst.
+- Claude hat **keinen** Root-SSH-Zugriff: Befehle für den Server dem Nutzer geben und Ausgabe zurückmelden lassen
+  (keine `set -e` in solchen Befehlsblöcken – beendet die SSH-Sitzung).
+- Noch offen: automatisches Backup von DB und `/opt/fallakte/shared/uploads`.
 
 ## Stand der Umstrukturierung (Dezember 2026)
 
-1. US-02: Repos getrennt (erledigt bis auf Doku), Historie übernommen und bereinigt.
-2. US-03: Deployment via GitHub Actions.
+1. US-02: Repos getrennt, Historie übernommen und bereinigt (erledigt).
+2. US-03: Deployment via GitHub Actions (seit 2026-12-02 live).
 3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema bleiben 1:1 gleich.
 4. US-06/07: OpenAPI + JavaDoc (GitHub Pages, im Wiki verlinkt), Entwicklungsdoku mit ADRs.
 
