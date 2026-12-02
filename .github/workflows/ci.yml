@@ -1,4 +1,6 @@
-# CI: bei jedem Pull Request und jedem Push auf main bauen und prüfen (GitHub-gehostete Runner).
+# CI/CD: bei jedem Pull Request bauen und prüfen (GitHub-gehostete Runner);
+# bei Push auf main zusätzlich Release-Paket bauen und auf gaw ausliefern
+# (selbst gehosteter Runner, siehe docs/adr/0002-deployment-self-hosted-runner.md).
 name: CI
 on:
   pull_request:
@@ -66,3 +68,75 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"username":"admin","password":"falsch"}' http://localhost:3000/api/auth/login)" = 401
           echo "Health, 401 ohne Token, Login Fallmanager (4 eigene Fälle), Admin 403 auf Fälle, falsches Passwort 401: OK"
           kill $PID
+      - name: Release-Paket bauen (nur Produktionsabhängigkeiten)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          rm -rf node_modules
+          npm ci --omit=dev --no-audit --no-fund
+          # tar statt Einzeldateien: erhält Symlinks (node_modules/.bin) und Dateirechte
+          tar czf backend-release.tgz dist prisma package.json package-lock.json node_modules
+          du -h backend-release.tgz
+      - name: Release-Paket sichern
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-release
+          path: backend-release.tgz
+          retention-days: 7
+
+  deploy:
+    name: Deployment gaw
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, gaw]
+    environment:
+      name: production
+      url: https://gaw.f4.htw-berlin.de/api/health
+    concurrency:
+      group: deploy-production-backend
+      cancel-in-progress: false
+    timeout-minutes: 10
+    env:
+      BASE: /opt/fallakte/backend
+      RELEASE: /opt/fallakte/backend/releases/${{ github.sha }}
+      SHARED_UPLOADS: /opt/fallakte/shared/uploads
+      KEEP: "3"
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: backend-release
+          path: ${{ runner.temp }}/release
+      - name: Release anlegen
+        run: |
+          rm -rf "$RELEASE" && mkdir -p "$RELEASE"
+          tar xzf "${{ runner.temp }}/release/backend-release.tgz" -C "$RELEASE"
+          ln -sfn "$SHARED_UPLOADS" "$RELEASE/uploads"
+          rm -rf "${{ runner.temp }}/release"
+      - name: Umschalten, neu starten, prüfen (automatischer Rückfall bei Fehler)
+        run: |
+          PREV=$(readlink -f "$BASE/current" || true)
+          ln -sfn "$RELEASE" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
+          WD=$(systemctl show -p WorkingDirectory --value fallakte-api.service)
+          if [ "$WD" != "$BASE/current" ]; then
+            echo "::warning::Dienst nutzt noch $WD – Release nur bereitgestellt, kein Neustart (Umschaltung US-03.5 ausstehend)."
+            exit 0
+          fi
+          sudo /usr/bin/systemctl restart fallakte-api.service
+          if curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; then
+            echo; echo "Deployment ${{ github.sha }} ist live."
+          else
+            echo "::error::Health-Check fehlgeschlagen – Rückfall auf $PREV"
+            if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+              ln -sfn "$PREV" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
+              sudo /usr/bin/systemctl restart fallakte-api.service
+            fi
+            exit 1
+          fi
+      - name: Alte Releases aufräumen (die neuesten ${{ env.KEEP }} bleiben)
+        if: always()
+        run: |
+          CUR=$(readlink -f "$BASE/current" || true)
+          ls -1dt "$BASE"/releases/*/ 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r d; do
+            d=${d%/}; [ "$d" = "$CUR" ] && continue; echo "entferne $d"; rm -rf "$d"
+          done
+          df -h / | tail -1
