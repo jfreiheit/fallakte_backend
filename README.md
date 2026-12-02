@@ -65,8 +65,13 @@ src/index.ts       Express-App, CORS, Routen
 src/db.ts          Prisma-Client
 src/middleware/    Anmeldung (JWT) und Rollenprüfung
 src/routes/        auth, users, cases, documents, kfza, attachments, termine
-docs/              Betriebsdoku (docs/betrieb/) und bisherige User Stories (docs/user-stories/)
+docs/              Betrieb und Deployment (docs/betrieb/), Entscheidungen (docs/adr/), bisherige User Stories (docs/user-stories/)
 ```
+
+## Deployment
+
+Jeder Merge auf `main` wird automatisch auf https://gaw.f4.htw-berlin.de ausgeliefert –
+siehe [docs/betrieb/deployment.md](./docs/betrieb/deployment.md).
 
 ## Mitarbeiten
 
