@@ -1,22 +1,43 @@
 import { PrismaClient, BemStatus } from '@prisma/client';
+import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+/**
+ * Liest ein Startpasswort aus einer Umgebungsvariablen.
+ * Passwörter stehen nie im Code; ohne Variable bricht der Seed ab,
+ * statt Konten mit leerem oder bekanntem Passwort anzulegen.
+ */
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value || value.trim().length < 12) {
+    console.error(
+      `Abbruch: Umgebungsvariable ${name} fehlt oder ist kürzer als 12 Zeichen.\n` +
+        'Bitte in .env setzen (Vorlage: .env.example).',
+    );
+    process.exit(1);
+  }
+  return value;
+}
+
+const adminPassword = requireEnv('SEED_ADMIN_PASSWORD');
+const fallmanagerPassword = requireEnv('SEED_FALLMANAGER_PASSWORD');
+
 const users = [
   {
     username: 'admin',
-    password: process.env.SEED_ADMIN_PASSWORD ?? '',
+    password: adminPassword,
     role: 'admin' as const,
   },
   {
     username: 'maria.koch',
-    password: process.env.SEED_FALLMANAGER_PASSWORD ?? '',
+    password: fallmanagerPassword,
     role: 'fallmanager' as const,
   },
   {
     username: 'stefan.berger',
-    password: process.env.SEED_FALLMANAGER_PASSWORD ?? '',
+    password: fallmanagerPassword,
     role: 'fallmanager' as const,
   },
 ];
@@ -73,10 +94,9 @@ async function main() {
 
   console.log(`${casesForMaria.length + casesForStefan.length} BEM-Fälle angelegt.`);
   console.log('');
-  console.log('Demo-Zugänge:');
-  console.log('  Admin:       admin / ***REMOVED***');
-  console.log('  Fallmanager: maria.koch / ***REMOVED***');
-  console.log('  Fallmanager: stefan.berger / ***REMOVED***');
+  console.log('Demo-Zugänge (Passwörter siehe SEED_ADMIN_PASSWORD / SEED_FALLMANAGER_PASSWORD):');
+  console.log('  Admin:       admin');
+  console.log('  Fallmanager: maria.koch, stefan.berger');
 }
 
 main()
