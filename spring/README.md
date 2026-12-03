@@ -32,9 +32,10 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 | Paket | Inhalt |
 |---|---|
 | `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](../docs/adr/0005-anmeldung-jwt-sperre.md) |
-| `common` | einheitliche Fehlerantworten `{"error": "…"}` (`ApiFehler`, `FehlerBehandlung`), Zeit |
+| `common` | einheitliche Fehlerantworten `{"error": "…"}` (`ApiFehler`, `FehlerBehandlung`), JSON-Zeitformat (`JsonKonfig`), Lesen von Bodys mit JavaScript-Semantik (`JsWerte`) |
 | `config` | `DATABASE_URL`, Uhr |
 | `health` | `GET /api/health` |
+| `users` | Benutzerverwaltung `/api/users` (`UsersController`) |
 | `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)), später auch Controller |
 
 Controller bekommen den angemeldeten Benutzer als Parameter: `public X methode(TokenInhalt angemeldet)`.
@@ -59,7 +60,7 @@ gegen Express.
 
 | Bereich | Verhalten |
 |---|---|
-| Zeitstempel | ISO-8601 in UTC mit genau 3 Nachkommastellen: `2026-12-03T08:46:28.123Z` |
+| Zeitstempel | ISO-8601 in UTC mit genau 3 Nachkommastellen: `2026-12-03T08:46:28.123Z` (Spring: `JsonKonfig`, auch `.000`) |
 | Fehler | immer `{"error": "<deutscher Text>"}`, keine weiteren Felder |
 | Rechte | erst 401 (Token), dann 403 (Rolle), dann 404 (fremder Fall) – Admin bekommt 403 auf alle `/cases…` |
 | `/auth/me` | gibt den Token-Inhalt zurück: `sub` (Zahl), `username`, `role`, `iat`, `exp` |
@@ -73,7 +74,7 @@ gegen Express.
 | Termine | Fallzugehörigkeit wird **vor** den Feldern geprüft; fehlender Schritt → `Ungültiger Schritt: undefined`; Datum wird wie JavaScript `new Date()` gelesen (`2026-12-10` = Mitternacht UTC) |
 | Sortierung | Fälle `id` ↑, Formulare `updatedAt` ↓, KFZA `createdAt` ↓, Anhänge `uploadedAt` ↓, Termine `datum` ↑ |
 | Anhänge | nur PDF/DOC/DOCX, Grenze **unter** 20 MiB (genau 20 MiB → 400); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` |
-| Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager` |
+| Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager`; Passwort ≥ 6 Zeichen. Nur Spring: `DELETE` löscht nur Fallmanager (Admin-ID → 404), damit sich kein Admin selbst oder den letzten Admin entfernt |
 
 Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs und
 ungültiges JSON führen bei Express zu 500, bei Spring zu 400 `Ungültige Anfrage.`
