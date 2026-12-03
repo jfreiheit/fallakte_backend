@@ -66,6 +66,18 @@ class AttachmentsVertragTest {
         get(anhaenge(fall) + "/" + id + "/download", maria).fehler(404, "Dokument nicht gefunden.");
     }
 
+    /** Umlaute und ß im Dateinamen bleiben erhalten (Bug #64). */
+    @Test
+    void umlauteImDateinamenBleibenErhalten() {
+        long fall = neuerFall(maria, "AnhangUmlaut");
+        var a = upload(anhaenge(fall), maria, Map.of("docType", "info"), "Ärztlicher Bericht Groß.pdf", "application/pdf", PDF).ok(201);
+        assertThat(a.get("filename").asString()).isEqualTo("Ärztlicher Bericht Groß.pdf");
+        assertThat(get(anhaenge(fall), maria).ok(200).get(0).get("filename").asString()).isEqualTo("Ärztlicher Bericht Groß.pdf");
+        var d = get(anhaenge(fall) + "/" + a.get("id").asLong() + "/download", maria);
+        assertThat(d.header("Content-Disposition"))
+                .isEqualTo("attachment; filename*=UTF-8''%C3%84rztlicher%20Bericht%20Gro%C3%9F.pdf");
+    }
+
     @Test
     void wordFormateSindErlaubt() {
         long fall = neuerFall(maria, "AnhangWord");
