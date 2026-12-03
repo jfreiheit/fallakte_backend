@@ -84,6 +84,24 @@ jobs:
           path: backend-release.tgz
           retention-days: 7
 
+  spring:
+    # Neues Spring-Boot-Backend (US-04, ADR 0003) – wird bis zur Umstellung (#28) nur gebaut und getestet, nicht ausgeliefert
+    name: Spring Boot – Build und Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: spring
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25   # wie in Produktion (Temurin 25 aus dem Adoptium-apt-Repo)
+          cache: maven
+      - name: Build, Tests, JAR
+        run: ./mvnw -B -ntp verify
+
   deploy:
     name: Deployment gaw
     needs: build

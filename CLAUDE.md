@@ -29,13 +29,15 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 - Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`); Migrationen laufen per `ExecStartPre` im Dienst.
 - Claude hat **keinen** Root-SSH-Zugriff: Befehle für den Server dem Nutzer geben und Ausgabe zurückmelden lassen
   (keine `set -e` in solchen Befehlsblöcken – beendet die SSH-Sitzung).
-- Noch offen: automatisches Backup von DB und `/opt/fallakte/shared/uploads`.
+- Backups: täglich 01:30 `fallakte-backup.timer` → `/var/backups/fallakte` (7 Tage), siehe `docs/betrieb/wartung.md` (US-10).
 
 ## Stand der Umstrukturierung (Dezember 2026)
 
 1. US-02: Repos getrennt, Historie übernommen und bereinigt (erledigt).
 2. US-03: Deployment via GitHub Actions (seit 2026-12-02 live).
-3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema bleiben 1:1 gleich.
+3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema bleiben 1:1 gleich (ADR 0003).
+   Code bis zur Umstellung (#28) in `spring/` (`./mvnw verify`, JDK 25). Reihenfolge: #18 → #27 (Vertragstests zuerst
+   gegen Express) → #19 → #20 → #21/#22 → #23/#25 → #24 → #26 → #27 Teil 2 → #28.
 4. US-06/07: OpenAPI + JavaDoc (GitHub Pages, im Wiki verlinkt), Entwicklungsdoku mit ADRs.
 
 ## Datenmodell-Hinweise (aktuelles Prisma-Schema)
