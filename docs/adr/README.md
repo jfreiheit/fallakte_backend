@@ -7,5 +7,6 @@ ADRs werden nicht nachträglich umgeschrieben; wird eine Entscheidung revidiert,
 |---|---|---|---|
 | [0001](./0001-getrennte-repositories.md) | Frontend und Backend in getrennten GitHub-Repositories | angenommen | 2026-12-02 |
 | [0002](./0002-deployment-self-hosted-runner.md) | Deployment über selbst gehosteten GitHub-Runner auf gaw | angenommen | 2026-12-02 |
+| [0003](./0003-backend-spring-boot.md) | Backend wird mit Spring Boot neu implementiert | angenommen | 2026-12-03 |
 
 Vorlage: [0000-vorlage.md](./0000-vorlage.md)
