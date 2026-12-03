@@ -59,6 +59,15 @@ const upload = multer({
   },
 });
 
+/**
+ * multer/busboy liest den Dateinamen aus dem multipart-Header als Latin-1, Browser senden UTF-8
+ * ("Ärztlicher" kam als "Ãrztlicher" an, #64). Bytes zurückgewinnen und als UTF-8 lesen.
+ */
+function originalName(latin1: string): string {
+  const utf8 = Buffer.from(latin1, 'latin1').toString('utf8');
+  return utf8.includes('\uFFFD') ? latin1 : utf8; // war kein gültiges UTF-8 → unverändert lassen
+}
+
 /** Prüft, dass der Fall existiert und dem eingeloggten Fallmanager gehört */
 async function loadOwnCase(caseId: number, userId: number) {
   const found = await prisma.case.findUnique({ where: { id: caseId } });
@@ -135,7 +144,7 @@ attachmentsRouter.post('/', (req: Request, res: Response, next: NextFunction) =>
             data: {
               caseId,
               docType,
-              filename: file.originalname.slice(0, 255),
+              filename: originalName(file.originalname).slice(0, 255),
               storedName: file.filename,
               mimeType: file.mimetype,
               size: file.size,
