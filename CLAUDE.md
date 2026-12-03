@@ -37,7 +37,7 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 2. US-03: Deployment via GitHub Actions (seit 2026-12-02 live).
 3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema bleiben 1:1 gleich (ADR 0003).
    Code bis zur Umstellung (#28) in `spring/` (`./mvnw verify`, JDK 25). Reihenfolge: #18 → #27 (Vertragstests zuerst
-   gegen Express) → #19 ✓ → #20 (Anmeldung, ADR 0005) → #21/#22 → #23/#25 → #24 → #26 → #27 Teil 2 → #28.
+   gegen Express) → #19 ✓ → #20 ✓ (ADR 0005) → #21 ✓/#22 ✓ → #23/#25 → #24 → #26 → #27 Teil 2 → #28.
 4. US-06/07: OpenAPI + JavaDoc (GitHub Pages, im Wiki verlinkt), Entwicklungsdoku mit ADRs.
 
 ## Datenmodell-Hinweise (aktuelles Prisma-Schema)
