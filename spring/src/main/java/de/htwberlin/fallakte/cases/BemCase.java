@@ -141,6 +141,16 @@ public class BemCase {
         return letzteAktivitaet;
     }
 
+    /**
+     * Vermerkt eine Bearbeitung am Fall (Formular oder KFZA gespeichert): letzte Aktivität „gerade eben“ und
+     * {@code updatedAt} jetzt – auch wenn der Text schon so lautete (Prisma setzte {@code updatedAt} bei jeder
+     * Änderung).
+     */
+    public void aktivitaetVermerken() {
+        letzteAktivitaet = "gerade eben";
+        updatedAt = Zeit.jetzt();
+    }
+
     /** @param letzteAktivitaet Anzeigetext, z. B. „gerade eben“ */
     public void setLetzteAktivitaet(String letzteAktivitaet) {
         this.letzteAktivitaet = letzteAktivitaet;
