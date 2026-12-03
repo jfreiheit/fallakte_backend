@@ -36,6 +36,7 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 | `config` | `DATABASE_URL`, Uhr |
 | `health` | `GET /api/health` |
 | `users` | Benutzerverwaltung `/api/users` (`UsersController`) |
+| `cases` | Fälle `/api/cases` (`FaelleController`); `FallZugriff.eigenerFall(id, angemeldet)` prüft für **alle** Routen unter `/api/cases/:id…` die Zugehörigkeit (fremd/unbekannt → 404) |
 | `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)), später auch Controller |
 
 Controller bekommen den angemeldeten Benutzer als Parameter: `public X methode(TokenInhalt angemeldet)`.
@@ -76,5 +77,7 @@ gegen Express.
 | Anhänge | nur PDF/DOC/DOCX, Grenze **unter** 20 MiB (genau 20 MiB → 400); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` |
 | Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager`; Passwort ≥ 6 Zeichen. Nur Spring: `DELETE` löscht nur Fallmanager (Admin-ID → 404), damit sich kein Admin selbst oder den letzten Admin entfernt |
 
-Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs und
-ungültiges JSON führen bei Express zu 500, bei Spring zu 400 `Ungültige Anfrage.`
+Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs,
+ungültiges JSON und falsche JSON-Typen (z. B. `"vorname": 5`, `"firma": null`) führen bei Express zu 500, bei Spring zu
+400 `Ungültige Anfrage.` Fehlertexte mit Werten (`Ungültiger Status: …`) geben den Wert wie JavaScript `String(…)` aus
+(`JsWerte.text`).
