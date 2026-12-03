@@ -1,6 +1,7 @@
 package de.htwberlin.fallakte.auth;
 
 import de.htwberlin.fallakte.common.ApiFehler;
+import de.htwberlin.fallakte.common.JsWerte;
 import de.htwberlin.fallakte.users.User;
 import de.htwberlin.fallakte.users.UserRepository;
 import de.htwberlin.fallakte.users.UserRole;
@@ -70,9 +71,9 @@ public class AuthController {
      */
     @PostMapping("/login")
     public Anmeldung anmelden(@RequestBody(required = false) JsonNode body) {
-        JsonNode name = body == null ? null : body.get("username");
-        JsonNode passwort = body == null ? null : body.get("password");
-        if (leer(name) || leer(passwort)) {
+        JsonNode name = JsWerte.feld(body, "username");
+        JsonNode passwort = JsWerte.feld(body, "password");
+        if (JsWerte.falsy(name) || JsWerte.falsy(passwort)) {
             throw new ApiFehler(HttpStatus.BAD_REQUEST, FEHLENDE_ANGABEN);
         }
         if (!name.isString()) {
@@ -83,7 +84,7 @@ public class AuthController {
             throw new ApiFehler(HttpStatus.UNAUTHORIZED, UNGUELTIGE_ANMELDEDATEN);
         }
         Optional<User> user = users.findByUsername(anmeldename);
-        String klartext = passwort.isString() ? passwort.asString() : passwort.toString();
+        String klartext = JsWerte.text(passwort);
         if (!passwoerter.pruefen(klartext, user.map(User::getPasswordHash).orElse(null))) {
             sperre.fehlversuch(anmeldename);
             throw new ApiFehler(HttpStatus.UNAUTHORIZED, UNGUELTIGE_ANMELDEDATEN);
@@ -102,13 +103,5 @@ public class AuthController {
     @GetMapping("/me")
     public TokenInhalt ich(TokenInhalt angemeldet) {
         return angemeldet;
-    }
-
-    /** „Falsy“ wie in JavaScript (Express prüft {@code !username || !password}). */
-    private static boolean leer(JsonNode n) {
-        return n == null || n.isNull() || n.isMissingNode()
-                || (n.isString() && n.asString().isEmpty())
-                || (n.isNumber() && n.asDouble() == 0)
-                || (n.isBoolean() && !n.asBoolean());
     }
 }
