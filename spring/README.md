@@ -16,10 +16,29 @@ PORT=3000 java -jar target/fallakte-backend.jar
 curl http://localhost:3000/api/health  # {"status":"ok","service":"fallakte-server"}
 ```
 
-Konfiguration über dieselben Umgebungsvariablen wie das Express-Backend (`PORT`, später `DATABASE_URL`, `JWT_SECRET`, …).
+Konfiguration über dieselben Umgebungsvariablen wie das Express-Backend:
+
+| Variable | Pflicht | Bedeutung |
+|---|---|---|
+| `DATABASE_URL` | ja | PostgreSQL im Prisma-Format `postgresql://user:pass@host:port/db?schema=public` |
+| `JWT_SECRET` | ja | Schlüssel für Anmelde-Tokens, **mindestens 32 Zeichen** – sonst startet die Anwendung nicht. Erzeugen: `openssl rand -base64 48` |
+| `PORT` | nein | Standard 3000 |
+
+In den Tests ersetzt `src/test/resources/config/application.properties` das Secret durch einen Zufallswert je Lauf.
 
 ## Aufbau
-Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket (`health`, später `auth`, `users`, `cases`, …).
+Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
+
+| Paket | Inhalt |
+|---|---|
+| `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](../docs/adr/0005-anmeldung-jwt-sperre.md) |
+| `common` | einheitliche Fehlerantworten `{"error": "…"}` (`ApiFehler`, `FehlerBehandlung`), Zeit |
+| `config` | `DATABASE_URL`, Uhr |
+| `health` | `GET /api/health` |
+| `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)), später auch Controller |
+
+Controller bekommen den angemeldeten Benutzer als Parameter: `public X methode(TokenInhalt angemeldet)`.
+Rolle und Token sind dann schon geprüft.
 
 ## API-Vertragstests (`src/test/java/.../vertrag`, #27)
 
@@ -44,7 +63,8 @@ gegen Express.
 | Fehler | immer `{"error": "<deutscher Text>"}`, keine weiteren Felder |
 | Rechte | erst 401 (Token), dann 403 (Rolle), dann 404 (fremder Fall) – Admin bekommt 403 auf alle `/cases…` |
 | `/auth/me` | gibt den Token-Inhalt zurück: `sub` (Zahl), `username`, `role`, `iat`, `exp` |
-| Token | HS256, 8 h gültig |
+| Token | HS256, 8 h gültig; Spring nimmt nur HS256 an und verlangt `exp` |
+| Anmeldung | unbekanntes Konto, falsches Passwort und **Sperre** (nur Spring: 5 Fehlversuche in 15 min → 15 min) liefern alle 401 `Ungültige Anmeldedaten.` |
 | `POST /cases` | `berechtigtSeit` Standard = heutiges Datum **ohne führende Nullen** (`3.12.2026`), `letzteAktivitaet` = `gerade eben`; `userId` immer aus dem Token |
 | `PATCH /cases` | nur `vorname, nachname, status, berechtigtSeit, abteilung, firma, sektor, email, interessenvertretung`; `letzteAktivitaet`/`userId` werden ignoriert |
 | Interessenvertretung | Fehlertext listet das ganze Array kommagetrennt: `Ungültige Interessenvertretung: betriebsrat,foo` |
@@ -56,4 +76,4 @@ gegen Express.
 | Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager` |
 
 Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs und
-ungültiges JSON führen bei Express zu 500.
+ungültiges JSON führen bei Express zu 500, bei Spring zu 400 `Ungültige Anfrage.`

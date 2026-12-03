@@ -9,5 +9,6 @@ ADRs werden nicht nachträglich umgeschrieben; wird eine Entscheidung revidiert,
 | [0002](./0002-deployment-self-hosted-runner.md) | Deployment über selbst gehosteten GitHub-Runner auf gaw | angenommen | 2026-12-02 |
 | [0003](./0003-backend-spring-boot.md) | Backend wird mit Spring Boot neu implementiert | angenommen | 2026-12-03 |
 | [0004](./0004-flyway-baseline.md) | Datenbankschema mit Flyway, Übernahme der Produktion per Baseline | angenommen | 2026-12-03 |
+| [0005](./0005-anmeldung-jwt-sperre.md) | Anmeldung: bcrypt, JWT (HS256) und Sperre nach Fehlversuchen | angenommen | 2026-12-03 |
 
 Vorlage: [0000-vorlage.md](./0000-vorlage.md)
