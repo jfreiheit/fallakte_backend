@@ -37,6 +37,7 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 | `health` | `GET /api/health` |
 | `users` | Benutzerverwaltung `/api/users` (`UsersController`) |
 | `cases` | Fälle `/api/cases` (`FaelleController`); `FallZugriff.eigenerFall(id, angemeldet)` prüft für **alle** Routen unter `/api/cases/:id…` die Zugehörigkeit (fremd/unbekannt → 404) |
+| `documents`, `kfza` | Formulare und KFZA-Auswertungen unter `/api/cases/:caseId/…` (`DokumenteController`, `KfzaController`); JSON-Spalten werden unverändert gespeichert und ausgeliefert |
 | `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)), später auch Controller |
 
 Controller bekommen den angemeldeten Benutzer als Parameter: `public X methode(TokenInhalt angemeldet)`.

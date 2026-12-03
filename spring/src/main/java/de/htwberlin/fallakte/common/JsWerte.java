@@ -1,5 +1,6 @@
 package de.htwberlin.fallakte.common;
 
+import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -65,5 +66,82 @@ public final class JsWerte {
      */
     public static JsonNode feld(JsonNode body, String feld) {
         return body == null ? null : body.get(feld);
+    }
+
+    /**
+     * @param n Feld aus dem Body, darf {@code null} sein
+     * @return {@code true}, wenn das Feld vorhanden und nicht {@code null} ist (JavaScript: {@code wert ?? …}
+     *         nimmt den Wert)
+     */
+    public static boolean gesetzt(JsonNode n) {
+        return n != null && !n.isNull() && !n.isMissingNode();
+    }
+
+    /**
+     * @param n Feld aus dem Body, darf {@code null} sein
+     * @return {@code true}, wenn das Feld vorhanden ist, auch als {@code null} (JavaScript: {@code wert !== undefined})
+     */
+    public static boolean vorhanden(JsonNode n) {
+        return n != null && !n.isMissingNode();
+    }
+
+    /**
+     * Textfeld lesen. Andere JSON-Typen (Zahl, Objekt, {@code null}) sind ungültig – Express stürzte dabei mit 500 ab.
+     *
+     * @param body Request-Body
+     * @param feld Feldname
+     * @return Text
+     * @throws ApiFehler 400 „Ungültige Anfrage.“, wenn das Feld kein Text ist
+     */
+    public static String text(JsonNode body, String feld) {
+        JsonNode n = feld(body, feld);
+        if (n == null || !n.isString()) {
+            throw ungueltig();
+        }
+        return n.asString();
+    }
+
+    /**
+     * @param body Request-Body
+     * @param feld Feldname
+     * @param standard Wert, wenn das Feld fehlt oder {@code null} ist
+     * @return Text oder Standardwert
+     * @throws ApiFehler 400, wenn das Feld gesetzt, aber kein Text ist
+     */
+    public static String textOder(JsonNode body, String feld, String standard) {
+        return gesetzt(feld(body, feld)) ? text(body, feld) : standard;
+    }
+
+    /**
+     * @param body Request-Body
+     * @param feld Feldname
+     * @param standard Wert, wenn das Feld fehlt oder {@code null} ist
+     * @return ganze Zahl oder Standardwert
+     * @throws ApiFehler 400, wenn das Feld gesetzt, aber keine ganze Zahl im {@code int}-Bereich ist
+     */
+    public static int ganzzahlOder(JsonNode body, String feld, int standard) {
+        JsonNode n = feld(body, feld);
+        if (!gesetzt(n)) {
+            return standard;
+        }
+        if (!n.isNumber() || !n.canConvertToExactIntegral() || !n.canConvertToInt()) {
+            throw ungueltig();
+        }
+        return n.asInt();
+    }
+
+    /**
+     * @param body Request-Body
+     * @param feld Feldname
+     * @param standard JSON-Text, wenn das Feld fehlt oder {@code null} ist
+     * @return beliebiges JSON des Feldes als Text (für JSONB-Spalten) oder Standardwert
+     */
+    public static String jsonOder(JsonNode body, String feld, String standard) {
+        JsonNode n = feld(body, feld);
+        return gesetzt(n) ? n.toString() : standard;
+    }
+
+    private static ApiFehler ungueltig() {
+        return new ApiFehler(HttpStatus.BAD_REQUEST, Fehler.UNGUELTIGE_ANFRAGE);
     }
 }

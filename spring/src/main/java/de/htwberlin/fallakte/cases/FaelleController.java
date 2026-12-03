@@ -3,7 +3,6 @@ package de.htwberlin.fallakte.cases;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.common.ApiFehler;
-import de.htwberlin.fallakte.common.Fehler;
 import de.htwberlin.fallakte.common.JsWerte;
 import de.htwberlin.fallakte.documents.Dokument;
 import de.htwberlin.fallakte.documents.FormDocumentRepository;
@@ -124,20 +123,20 @@ public class FaelleController {
             throw new ApiFehler(HttpStatus.BAD_REQUEST, NAMEN_FEHLEN);
         }
         JsonNode status = JsWerte.feld(body, "status");
-        BemStatus s = gesetzt(status) ? status(status) : BemStatus.offen;
-        List<String> iv = gesetztOderNull(JsWerte.feld(body, "interessenvertretung"))
+        BemStatus s = JsWerte.gesetzt(status) ? status(status) : BemStatus.offen;
+        List<String> iv = JsWerte.vorhanden(JsWerte.feld(body, "interessenvertretung"))
                 ? interessenvertretung(JsWerte.feld(body, "interessenvertretung")) : new ArrayList<>();
 
         var f = new BemCase();
-        f.setVorname(text(body, "vorname"));
-        f.setNachname(text(body, "nachname"));
+        f.setVorname(JsWerte.text(body, "vorname"));
+        f.setNachname(JsWerte.text(body, "nachname"));
         f.setStatus(s);
-        f.setBerechtigtSeit(textOder(body, "berechtigtSeit", LocalDate.now(clock.withZone(ZEITZONE)).format(DATUM)));
-        f.setLetzteAktivitaet(textOder(body, "letzteAktivitaet", "gerade eben"));
-        f.setAbteilung(textOder(body, "abteilung", ""));
-        f.setFirma(textOder(body, "firma", ""));
-        f.setSektor(textOder(body, "sektor", ""));
-        f.setEmail(textOder(body, "email", ""));
+        f.setBerechtigtSeit(JsWerte.textOder(body, "berechtigtSeit", LocalDate.now(clock.withZone(ZEITZONE)).format(DATUM)));
+        f.setLetzteAktivitaet(JsWerte.textOder(body, "letzteAktivitaet", "gerade eben"));
+        f.setAbteilung(JsWerte.textOder(body, "abteilung", ""));
+        f.setFirma(JsWerte.textOder(body, "firma", ""));
+        f.setSektor(JsWerte.textOder(body, "sektor", ""));
+        f.setEmail(JsWerte.textOder(body, "email", ""));
         f.setInteressenvertretung(iv);
         f.setUserId((int) angemeldet.sub());
         return Fall.von(cases.saveAndFlush(f));
@@ -158,9 +157,9 @@ public class FaelleController {
     public Fall aendern(TokenInhalt angemeldet, @PathVariable int id, @RequestBody(required = false) JsonNode body) {
         BemCase f = zugriff.eigenerFall(id, angemeldet);
         JsonNode status = JsWerte.feld(body, "status");
-        BemStatus s = gesetztOderNull(status) ? status(status) : null;
+        BemStatus s = JsWerte.vorhanden(status) ? status(status) : null;
         JsonNode ivFeld = JsWerte.feld(body, "interessenvertretung");
-        List<String> iv = gesetztOderNull(ivFeld) ? interessenvertretung(ivFeld) : null;
+        List<String> iv = JsWerte.vorhanden(ivFeld) ? interessenvertretung(ivFeld) : null;
 
         wennGesetzt(body, "vorname", f::setVorname);
         wennGesetzt(body, "nachname", f::setNachname);
@@ -196,16 +195,6 @@ public class FaelleController {
 
     // ---- Lesen des Bodys (Semantik wie im Express-Backend) ----------------------------------------------
 
-    /** Feld ist vorhanden und nicht {@code null} (JavaScript: {@code wert ?? …} nimmt den Wert). */
-    private static boolean gesetzt(JsonNode n) {
-        return n != null && !n.isNull() && !n.isMissingNode();
-    }
-
-    /** Feld ist vorhanden, auch {@code null} (JavaScript: {@code wert !== undefined}). */
-    private static boolean gesetztOderNull(JsonNode n) {
-        return n != null && !n.isMissingNode();
-    }
-
     private static BemStatus status(JsonNode n) {
         if (n.isString()) {
             String wert = n.asString();
@@ -234,22 +223,9 @@ public class FaelleController {
         return liste;
     }
 
-    /** Textfeld; andere JSON-Typen (Zahl, Objekt, {@code null}) sind ungültig – Express stürzte hier mit 500 ab. */
-    private static String text(JsonNode body, String feld) {
-        JsonNode n = JsWerte.feld(body, feld);
-        if (n == null || !n.isString()) {
-            throw new ApiFehler(HttpStatus.BAD_REQUEST, Fehler.UNGUELTIGE_ANFRAGE);
-        }
-        return n.asString();
-    }
-
-    private static String textOder(JsonNode body, String feld, String standard) {
-        return gesetzt(JsWerte.feld(body, feld)) ? text(body, feld) : standard;
-    }
-
     private static void wennGesetzt(JsonNode body, String feld, Consumer<String> setter) {
-        if (gesetztOderNull(JsWerte.feld(body, feld))) {
-            setter.accept(text(body, feld));
+        if (JsWerte.vorhanden(JsWerte.feld(body, feld))) {
+            setter.accept(JsWerte.text(body, feld));
         }
     }
 }
