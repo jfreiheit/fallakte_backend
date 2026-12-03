@@ -68,6 +68,18 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"username":"admin","password":"falsch"}' http://localhost:3000/api/auth/login)" = 401
           echo "Health, 401 ohne Token, Login Fallmanager (4 eigene Fälle), Admin 403 auf Fälle, falsches Passwort 401: OK"
           kill $PID
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - name: API-Vertragstests gegen Express (#27)
+        # Dieselbe Suite läuft später gegen das Spring-Backend – sie ist der verbindliche API-Vertrag (ADR 0003)
+        run: |
+          node dist/index.js > express.log 2>&1 & PID=$!
+          curl -s --retry 20 --retry-delay 1 --retry-connrefused -f http://localhost:3000/api/health > /dev/null
+          (cd spring && ./mvnw -B -ntp test -Dtest='*VertragTest' -Dsurefire.failIfNoSpecifiedTests=false -Dcontract.baseUrl=http://localhost:3000) || { tail -50 express.log; kill $PID; exit 1; }
+          kill $PID
       - name: Release-Paket bauen (nur Produktionsabhängigkeiten)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
