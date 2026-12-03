@@ -70,6 +70,49 @@ chmod 755 /usr/local/sbin/fallakte-backup /usr/local/sbin/fallakte-backup-status
 systemctl daemon-reload && systemctl enable --now fallakte-backup.timer
 ```
 
-### Wiederherstellen
+### Wiederherstellung proben (ohne Eingriff in die Produktion)
 
-Anleitung folgt mit dem Wiederherstellungstest (#57).
+Spielt die neueste Sicherung in eine **Test-Datenbank** ein und vergleicht Anzahl und Inhalt (MD5) jeder Tabelle sowie
+alle Uploads mit der Produktion. Danach wird alles wieder gelöscht. Empfohlen: nach größeren Änderungen und etwa
+halbjährlich. Abweichungen sind normal, wenn seit der Sicherung in der App gearbeitet wurde.
+
+```bash
+D=$(ls -t /var/backups/fallakte/gaw_*.dump | head -1); U=$(ls -t /var/backups/fallakte/uploads_*.tgz | head -1); echo "Teste: $D und $U"
+runuser -u postgres -- createdb gaw_restore_test && runuser -u postgres -- pg_restore --no-owner --no-acl -d gaw_restore_test < "$D" && echo "RESTORE OK"
+for t in users cases form_documents kfza_assessments attachments termine _prisma_migrations; do
+  q="select count(*) || ' / ' || coalesce(md5(string_agg(x::text, '|' order by x::text)), '-') from $t x"
+  a=$(runuser -u postgres -- psql -tAc "$q" gaw); b=$(runuser -u postgres -- psql -tAc "$q" gaw_restore_test)
+  [ "$a" = "$b" ] && s=GLEICH || s=ABWEICHUNG; printf '%-18s %-7s Anzahl Prod=%s Restore=%s\n' "$t" "$s" "${a%% *}" "${b%% *}"
+done
+T=$(mktemp -d /root/restore-test.XXXXXX); tar xzf "$U" -C "$T" && diff -r "$T/uploads" /opt/fallakte/shared/uploads && echo "UPLOADS IDENTISCH ($(find "$T/uploads" -type f | wc -l) Dateien)"
+runuser -u postgres -- dropdb gaw_restore_test; rm -rf "$T"
+```
+
+Letzte Probe: **2026-12-03**, alle 7 Tabellen und beide Uploads identisch (#57).
+
+### Ernstfall: Produktion aus einer Sicherung wiederherstellen
+
+Als root. Der aktuelle Stand wird **nicht gelöscht**, sondern umbenannt – so kann man zurück.
+
+```bash
+D=/var/backups/fallakte/gaw_<DATUM>.dump; U=/var/backups/fallakte/uploads_<DATUM>.tgz   # gewünschten Stand wählen (ls -l /var/backups/fallakte)
+systemctl start fallakte-backup            # 1. aktuellen (kaputten) Stand trotzdem noch sichern, falls möglich
+systemctl stop fallakte-api                # 2. App anhalten
+ALT=gaw_alt_$(date +%Y%m%d_%H%M)
+O=$(runuser -u postgres -- psql -tAc "select pg_get_userbyid(datdba) from pg_database where datname='gaw'" postgres)
+runuser -u postgres -- psql -c "alter database gaw rename to $ALT" postgres            # 3. alte DB beiseitelegen
+runuser -u postgres -- createdb -O "$O" gaw && runuser -u postgres -- pg_restore -d gaw < "$D" && echo "DB OK"   # 4. einspielen (Besitzer/Rechte bleiben)
+mv /opt/fallakte/shared/uploads /opt/fallakte/shared/uploads.$ALT                    # 5. Uploads tauschen
+tar xzf "$U" -C /opt/fallakte/shared && ls -ln /opt/fallakte/shared                  #    (tar als root behält Besitzer)
+systemctl start fallakte-api && sleep 3 && curl -fsS http://localhost:3000/api/health  # 6. starten + prüfen
+```
+
+Danach in der App anmelden und Stichproben machen. Erst wenn alles passt (einige Tage später), aufräumen:
+`runuser -u postgres -- dropdb gaw_alt_…` und `rm -rf /opt/fallakte/shared/uploads.gaw_alt_…`.
+**Zurück zum alten Stand:** API stoppen, `gaw` löschen, `gaw_alt_…` wieder in `gaw` umbenennen, Uploads-Ordner zurücktauschen.
+
+**Nur ein einzelnes Dokument zurückholen:** `tar tzf "$U"` zeigt den Inhalt; einzelne Datei mit
+`tar xzf "$U" -C /opt/fallakte/shared uploads/<pfad>` zurückschreiben.
+
+**Ältere Stände als 7 Tage** liegen nur in der VM-Sicherung der HTW: dort `/var/backups/fallakte/` des gewünschten
+Tages anfordern und wie oben einspielen.
