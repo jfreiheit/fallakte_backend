@@ -27,13 +27,35 @@ public final class JsWerte {
     }
 
     /**
-     * Text wie {@code String(wert)}: Texte unverändert, Zahlen und Wahrheitswerte als Text, sonst die JSON-Form.
+     * Text wie JavaScript {@code String(wert)}: Texte unverändert, Zahlen ohne überflüssige Nachkommastellen,
+     * {@code null} als {@code "null"}, Arrays kommagetrennt (wie {@code Array.prototype.join}), Objekte als
+     * {@code "[object Object]"}. Wird u.&nbsp;a. für Fehlermeldungen wie {@code Ungültiger Status: …} gebraucht.
      *
      * @param n Feld aus dem Body, nicht {@code null}
      * @return Textform
      */
     public static String text(JsonNode n) {
-        return n.isString() ? n.asString() : n.isValueNode() ? n.asString() : n.toString();
+        if (n.isString()) {
+            return n.asString();
+        }
+        if (n.isNull() || n.isMissingNode()) {
+            return "null";
+        }
+        if (n.isNumber()) {
+            return n.isIntegralNumber() ? n.bigIntegerValue().toString()
+                    : n.decimalValue().stripTrailingZeros().toPlainString();
+        }
+        if (n.isArray()) {
+            var teile = new java.util.ArrayList<String>();
+            for (JsonNode e : n) {
+                teile.add(e.isNull() ? "" : text(e));
+            }
+            return String.join(",", teile);
+        }
+        if (n.isObject()) {
+            return "[object Object]";
+        }
+        return n.asString();
     }
 
     /**
