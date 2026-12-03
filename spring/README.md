@@ -20,3 +20,40 @@ Konfiguration über dieselben Umgebungsvariablen wie das Express-Backend (`PORT`
 
 ## Aufbau
 Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket (`health`, später `auth`, `users`, `cases`, …).
+
+## API-Vertragstests (`src/test/java/.../vertrag`, #27)
+
+42 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
+Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind der verbindliche Vertrag:
+zuerst gegen Express (Ist-Stand), später unverändert gegen Spring.
+
+```bash
+# Backend mit frisch migrierter + geseedeter DB starten (Express: npm run build && node dist/index.js), dann:
+export JWT_SECRET=… SEED_ADMIN_PASSWORD=… SEED_FALLMANAGER_PASSWORD=…   # dieselben Werte wie das Backend
+./mvnw test -Dtest='*VertragTest' -Dcontract.baseUrl=http://localhost:3000
+```
+
+Ohne `-Dcontract.baseUrl` werden sie übersprungen (normales `./mvnw verify`). Im CI laufen sie im Job „Build und Tests“
+gegen Express.
+
+### Feinheiten, die das Spring-Backend nachbilden muss
+
+| Bereich | Verhalten |
+|---|---|
+| Zeitstempel | ISO-8601 in UTC mit genau 3 Nachkommastellen: `2026-12-03T08:46:28.123Z` |
+| Fehler | immer `{"error": "<deutscher Text>"}`, keine weiteren Felder |
+| Rechte | erst 401 (Token), dann 403 (Rolle), dann 404 (fremder Fall) – Admin bekommt 403 auf alle `/cases…` |
+| `/auth/me` | gibt den Token-Inhalt zurück: `sub` (Zahl), `username`, `role`, `iat`, `exp` |
+| Token | HS256, 8 h gültig |
+| `POST /cases` | `berechtigtSeit` Standard = heutiges Datum **ohne führende Nullen** (`3.12.2026`), `letzteAktivitaet` = `gerade eben`; `userId` immer aus dem Token |
+| `PATCH /cases` | nur `vorname, nachname, status, berechtigtSeit, abteilung, firma, sektor, email, interessenvertretung`; `letzteAktivitaet`/`userId` werden ignoriert |
+| Interessenvertretung | Fehlertext listet das ganze Array kommagetrennt: `Ungültige Interessenvertretung: betriebsrat,foo` |
+| `GET /cases/:id` | enthält zusätzlich `documents` und `kfzaAssessments` (nicht Anhänge/Termine) |
+| Formulare / KFZA | Pflichtfeld wird **vor** der Fallzugehörigkeit geprüft (400 vor 404); Speichern setzt `letzteAktivitaet` = `gerade eben` |
+| Termine | Fallzugehörigkeit wird **vor** den Feldern geprüft; fehlender Schritt → `Ungültiger Schritt: undefined`; Datum wird wie JavaScript `new Date()` gelesen (`2026-12-10` = Mitternacht UTC) |
+| Sortierung | Fälle `id` ↑, Formulare `updatedAt` ↓, KFZA `createdAt` ↓, Anhänge `uploadedAt` ↓, Termine `datum` ↑ |
+| Anhänge | nur PDF/DOC/DOCX, Grenze **unter** 20 MiB (genau 20 MiB → 400); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` |
+| Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager` |
+
+Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs und
+ungültiges JSON führen bei Express zu 500.
