@@ -47,15 +47,10 @@ größeren Änderungen an der API.
      („Ergebnisse gespeichert.“) → erscheint in der Fallakte
 10. **Vorlagen**
     - [ ] Vorlagen-Seite öffnet sich, eine Vorlage (z. B. Informationsgespräch) lässt sich öffnen
-11. **Testfall löschen**: Das Frontend kann keine Fälle löschen. Deshalb, angemeldet als `test.regression`, in der
-    Browser-Konsole (F12 → Konsole):
-    ```js
-    const t = localStorage.getItem('fallakte_token');
-    const f = (await fetch('/api/cases', {headers: {Authorization: 'Bearer ' + t}}).then(r => r.json()))
-      .filter(x => x.nachname === 'Regression');
-    for (const x of f) console.log(x.id, (await fetch('/api/cases/' + x.id, {method: 'DELETE', headers: {Authorization: 'Bearer ' + t}})).status);
-    ```
-    - [ ] Ausgabe `… 204` → Fallübersicht wieder leer
+11. **Testfall löschen** (seit jfreiheit/fallakte_frontend#26 über die Oberfläche)
+    - [ ] Testfall öffnen → ganz unten „Fall löschen …“ → Abfrage nennt den Namen und die mitgelöschten Daten → „Abbrechen“ → Fall bleibt
+    - [ ] Erneut „Fall löschen …“ → „Endgültig löschen“ → Fallakte schließt sich, Fallübersicht wieder leer,
+      Kacheln und Status-Filter zeigen 0 (jfreiheit/fallakte_frontend#24)
     - [ ] Abmelden → Anmeldeseite; Zurück-Taste des Browsers zeigt keine Fälle
 
 ## Admin
