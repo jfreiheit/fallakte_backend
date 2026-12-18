@@ -14,6 +14,10 @@ Seit dem Merge von #28 liefert jeder Merge auf `main` ein JAR nach `/opt/fallakt
 Solange der Dienst noch Node startet, wird die Release **nur bereitgestellt** (Hinweis im Job „Deployment gaw“):
 `current` bleibt auf Express, und der Dienst wird nicht neu gestartet.
 
+> **Durchgeführt am 2026-12-18** (Release `9efee4e`): Vorbereitung, Generalprobe und Umstellung ohne Fehler; Start in
+> 13 s, rund 1,3 GB RAM frei, Swap ungenutzt. `JWT_SECRET` war 31 Zeichen lang und wurde ersetzt. Regressions-Checkliste
+> in Produktion ohne Befund. Die Anleitung bleibt für den Rückweg (Abschnitt 4) und als Vorlage stehen.
+
 ## 1. Vorbereitung
 
 ### 1.1 Java 25 (Temurin, Adoptium-apt-Repo)
@@ -85,7 +89,7 @@ D=$(ls -t /var/backups/fallakte/gaw_*.dump | head -1); echo "Backup: $D"
 set -a; . /opt/fallakte/.env; set +a
 DBUSER=$(echo "$DATABASE_URL" | sed -E 's|^[a-z]+://([^:]+):.*|\1|'); echo "DB-Benutzer: $DBUSER"
 TESTURL=$(echo "$DATABASE_URL" | sed -E 's#/gaw(\?|$)#/gaw_cutover_test\1#'); echo "$TESTURL" | sed -E 's#//[^@]*@#//***@#'
-runuser -u postgres -- createdb -O "$DBUSER" gaw_cutover_test && runuser -u postgres -- pg_restore --no-owner --role="$DBUSER" -d gaw_cutover_test < "$D" && echo "RESTORE OK"
+runuser -u postgres -- createdb -O "$DBUSER" gaw_cutover_test && runuser -u postgres -- pg_restore --no-owner --no-acl --role="$DBUSER" -d gaw_cutover_test < "$D" && echo "RESTORE OK"
 runuser -u fallakte -- env DATABASE_URL="$TESTURL" JWT_SECRET="$JWT_SECRET" PORT=3001 UPLOAD_DIR=/opt/fallakte/shared/uploads \
   java -Xmx256m -jar "$J" > /tmp/probe-spring.log 2>&1 & echo "Spring-PID $!"
 curl -s --retry 60 --retry-delay 2 --retry-connrefused -f http://127.0.0.1:3001/api/health; echo
@@ -161,21 +165,28 @@ B=/opt/fallakte/backend
 REL=$(ls -1dt $B/releases/*/ | while read -r d; do [ -f "$d/fallakte-backend.jar" ] && { echo "${d%/}"; break; }; done); echo "Spring-Release: $REL"
 ALT=$(readlink -f $B/current); echo "Express-Release (Rückweg): $ALT"
 systemctl start fallakte-backup.service; ls -lt /var/backups/fallakte | head -3
-cp /opt/fallakte/rueckweg/github-deploy.conf.spring /etc/systemd/system/fallakte-api.service.d/github-deploy.conf
-ln -sfn "$REL" $B/current.new && mv -T $B/current.new $B/current
-systemctl daemon-reload && systemctl restart fallakte-api
-if curl -sf --retry 45 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; then
-  echo; echo "=== SPRING LIVE ==="; journalctl -u fallakte-api -n 5 --no-pager | cut -c1-200
+if [ -z "$REL" ] || [ -z "$(find /var/backups/fallakte -name 'gaw_*.dump' -mmin -10)" ]; then
+  echo "=== ABBRUCH: kein Spring-Release oder kein frisches Backup – nichts geändert ==="
 else
-  echo "=== FEHLER – Rückweg zu Express ==="; journalctl -u fallakte-api -n 40 --no-pager | cut -c1-200
-  cp /opt/fallakte/rueckweg/github-deploy.conf.express /etc/systemd/system/fallakte-api.service.d/github-deploy.conf
-  ln -sfn "$ALT" $B/current.new && mv -T $B/current.new $B/current
+  cp /opt/fallakte/rueckweg/github-deploy.conf.spring /etc/systemd/system/fallakte-api.service.d/github-deploy.conf
+  ln -sfn "$REL" $B/current.new && mv -T $B/current.new $B/current
   systemctl daemon-reload && systemctl restart fallakte-api
-  curl -s --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; echo
+  if curl -sf --retry 45 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; then
+    echo; echo "=== SPRING LIVE ==="; journalctl -u fallakte-api -n 5 --no-pager | cut -c1-200
+    systemctl show -p ExecStart --value fallakte-api.service | grep -o 'java[^;]*jar'
+    free -m | grep -E "Speicher|Swap"
+  else
+    echo "=== FEHLER – Rückweg zu Express ==="; journalctl -u fallakte-api -n 40 --no-pager | cut -c1-200
+    cp /opt/fallakte/rueckweg/github-deploy.conf.express /etc/systemd/system/fallakte-api.service.d/github-deploy.conf
+    ln -sfn "$ALT" $B/current.new && mv -T $B/current.new $B/current
+    systemctl daemon-reload && systemctl restart fallakte-api
+    curl -s --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; echo
+  fi
 fi
 ```
 
-Erwartet: Die ersten Zeilen zeigen zwei frische Sicherungsdateien von eben, danach `=== SPRING LIVE ===`.
+Erwartet: frische Sicherungsdateien von eben (ohne frisches Datenbank-Backup bricht der Block ab, ohne etwas zu ändern),
+danach `=== SPRING LIVE ===` und die Startzeile mit `java … jar`.
 Von außen prüfen: <https://gaw.f4.htw-berlin.de/api/health>. Danach die [Regressions-Checkliste](./regressions-checkliste.md) durchgehen.
 
 ## 4. Rückweg zu Express (falls später ein Fehler auffällt)

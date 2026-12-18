@@ -63,7 +63,7 @@ ExecStart=/usr/bin/node dist/index.js
 
 Node.js 22 kommt aus dem NodeSource-Repository (`/usr/bin/node`).
 
-**Ab der Umstellung auf Spring Boot (#28, ADR 0006)** ersetzt [`ops/systemd/github-deploy.conf`](../../ops/systemd/github-deploy.conf)
+**Seit der Umstellung auf Spring Boot am 2026-12-18 (#28, ADR 0006)** ersetzt [`ops/systemd/github-deploy.conf`](../../ops/systemd/github-deploy.conf)
 diesen Drop-in. Er startet `java -Xmx256m … -jar fallakte-backend.jar`, ohne `ExecStartPre`, denn Flyway migriert beim Start,
 und setzt `UPLOAD_DIR`. Java 25 kommt aus dem Adoptium-apt-Repo (`temurin-25-jre`, `/usr/bin/java`, in `unattended-upgrades`).
 Der Express-Drop-in liegt bis #75 als Rückweg in `/opt/fallakte/rueckweg/`. Ablauf: [umstellung-spring.md](./umstellung-spring.md).

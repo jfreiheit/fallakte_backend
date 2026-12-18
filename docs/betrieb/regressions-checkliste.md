@@ -81,3 +81,4 @@ Beim Durchlauf am 2026-12-18 gefunden, sie bestehen mit Express und Spring gleic
 | Datum | Backend | Umgebung | Ergebnis |
 |---|---|---|---|
 | 2026-12-18 | Spring (Branch #28) | lokal, Profil `dev`, Angular-Dev-Server | Schritte 2–11 im Browser ok (mit Seed-Konto `maria.koch` statt Testkonto); Admin (1, 12) nur über die API geprüft (Browser-Automatisierung gestört); Mobil (13) nicht geprüft |
+| 2026-12-18 | Spring (`9efee4e`), direkt nach der Umstellung | Produktion gaw, Testkonto `test.regression` | alle Schritte ok, Testkonto und Testfall wieder entfernt |
