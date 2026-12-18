@@ -10,6 +10,8 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -52,6 +54,28 @@ public class FehlerBehandlung {
             MethodArgumentTypeMismatchException.class})
     public ResponseEntity<Fehler> ungueltig(Exception e) {
         return antwort(HttpStatus.BAD_REQUEST, Fehler.UNGUELTIGE_ANFRAGE);
+    }
+
+    /**
+     * Datei-Upload über der Grenze (unter 20 MiB, siehe {@code spring.servlet.multipart.max-file-size}).
+     *
+     * @param e Ausnahme beim Lesen des Uploads
+     * @return 400 „Datei ist zu groß (max. 20 MB).“
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Fehler> zuGross(MaxUploadSizeExceededException e) {
+        return antwort(HttpStatus.BAD_REQUEST, Fehler.DATEI_ZU_GROSS);
+    }
+
+    /**
+     * Upload nicht lesbar (z. B. kaputter Multipart-Inhalt) – wie multer bei Express.
+     *
+     * @param e Ausnahme beim Lesen des Uploads
+     * @return 400 „Datei-Upload fehlgeschlagen.“
+     */
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<Fehler> uploadFehler(MultipartException e) {
+        return antwort(HttpStatus.BAD_REQUEST, Fehler.UPLOAD_FEHLGESCHLAGEN);
     }
 
     /**

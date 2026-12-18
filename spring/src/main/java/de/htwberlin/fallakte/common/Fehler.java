@@ -19,6 +19,10 @@ public record Fehler(String error) {
     public static final String INTERNER_FEHLER = "Interner Serverfehler.";
     /** Anfrage ist nicht lesbar (kein/ungültiges JSON, falscher Typ in der URL). */
     public static final String UNGUELTIGE_ANFRAGE = "Ungültige Anfrage.";
+    /** Hochgeladene Datei über der Grenze (unter 20 MiB). */
+    public static final String DATEI_ZU_GROSS = "Datei ist zu groß (max. 20 MB).";
+    /** Multipart-Inhalt nicht lesbar. */
+    public static final String UPLOAD_FEHLGESCHLAGEN = "Datei-Upload fehlgeschlagen.";
 
     /**
      * JSON-Text für Stellen außerhalb von Spring MVC (z.&nbsp;B. Filter).

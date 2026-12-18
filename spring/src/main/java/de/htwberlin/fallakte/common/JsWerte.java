@@ -141,6 +141,28 @@ public final class JsWerte {
         return gesetzt(n) ? n.toString() : standard;
     }
 
+    /**
+     * Kodiert Text wie JavaScript {@code encodeURIComponent}: UTF-8, nicht kodiert bleiben nur
+     * {@code A–Z a–z 0–9 - _ . ! ~ * ' ( )}. Anders als {@link java.net.URLEncoder} (Leerzeichen als {@code +},
+     * Klammern kodiert) – gebraucht für {@code Content-Disposition: attachment; filename*=UTF-8''…}.
+     *
+     * @param text beliebiger Text
+     * @return kodierter Text
+     */
+    public static String encodeURIComponent(String text) {
+        var sb = new StringBuilder();
+        for (byte b : text.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+            char c = (char) (b & 0xFF);
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || "-_.!~*'()".indexOf(c) >= 0) {
+                sb.append(c);
+            } else {
+                sb.append('%').append(Character.toUpperCase(Character.forDigit(c >> 4, 16)))
+                        .append(Character.toUpperCase(Character.forDigit(c & 0xF, 16)));
+            }
+        }
+        return sb.toString();
+    }
+
     private static ApiFehler ungueltig() {
         return new ApiFehler(HttpStatus.BAD_REQUEST, Fehler.UNGUELTIGE_ANFRAGE);
     }
