@@ -6,32 +6,58 @@ Fallmanager:innen (AF-Coaches) verwalten damit BEM-Fälle, Formulare, KFZA-Auswe
 Das zugehörige Frontend (Angular) liegt in **[fallakte_frontend](https://github.com/jfreiheit/fallakte_frontend)**.
 Planung und Fortschritt: **[GitHub Project 6](https://github.com/users/jfreiheit/projects/6)**.
 
-> **Hinweis:** Dieses Backend (Express + TypeScript + Prisma) wird gerade durch eine Neuimplementierung mit
-> **Spring Boot** ersetzt – siehe [US-04](https://github.com/jfreiheit/fallakte_backend/issues/17). Die REST-API bleibt dabei unverändert.
-
-## Technik (aktueller Stand)
+## Technik
 
 | Bereich   | Technologie |
 |-----------|-------------|
-| Laufzeit  | Node.js 22 |
-| Framework | Express, TypeScript |
-| Datenbank | PostgreSQL 17 über Prisma ORM |
-| Anmeldung | JWT (Bearer-Token), Passwörter mit bcrypt |
-| Uploads   | multer, Ablage im Dateisystem (`uploads/<caseId>/`) |
+| Laufzeit  | Java 25 (Temurin) |
+| Framework | Spring Boot 4.2, Maven (Wrapper `./mvnw`) |
+| Datenbank | PostgreSQL 17, JPA/Hibernate, Migrationen mit Flyway |
+| Anmeldung | JWT (HS256, Bearer-Token), Passwörter mit bcrypt, Sperre nach Fehlversuchen ([ADR 0005](./docs/adr/0005-anmeldung-jwt-sperre.md)) |
+| Uploads   | Ablage im Dateisystem (`<UPLOAD_DIR>/<caseId>/<zufälliger Name>`) |
+
+Bis Dezember 2026 war das Backend in Express/TypeScript/Prisma geschrieben; die API ist unverändert geblieben
+([ADR 0003](./docs/adr/0003-backend-spring-boot.md)).
 
 ## Lokal starten
 
-Voraussetzungen: Node.js 22+, eine laufende PostgreSQL-Datenbank.
+Voraussetzungen: JDK 25 (z. B. `brew install --cask temurin@25`), eine PostgreSQL-Datenbank (z. B. per Docker).
+Maven ist nicht nötig, der Wrapper lädt die passende Version.
 
 ```bash
-cp .env.example .env     # Werte eintragen (DB-Zugang, JWT_SECRET, SEED_*)
-npm install
-npx prisma migrate deploy  # Tabellen anlegen
-npm run db:seed            # Demo-Daten (nur bei leerer Datenbank)
-npm run dev                # API auf http://localhost:3000
+docker run -d --name fallakte-pg -e POSTGRES_PASSWORD=dev -p 5432:5432 postgres:17   # falls keine DB vorhanden
+cp .env.example .env     # Werte eintragen, dann:
+set -a; . ./.env; set +a
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # API auf http://localhost:3000, Tabellen legt Flyway an
+curl http://localhost:3000/api/health                   # {"status":"ok","service":"fallakte-server"}
 ```
 
-Alle Umgebungsvariablen sind in [`.env.example`](./.env.example) beschrieben. **Die Datei `.env` wird nie committet.**
+Im Profil `dev` befüllt `DemoDaten` eine **leere** Datenbank mit Demo-Konten (`admin`, `maria.koch`, `stefan.berger`) und
+je 4 Fällen; die Startpasswörter kommen aus `SEED_ADMIN_PASSWORD` und `SEED_FALLMANAGER_PASSWORD` (je ≥ 12 Zeichen, sonst
+startet die Anwendung nicht). Ohne Profil `dev`, also auch in Produktion, gibt es keine Demo-Daten.
+
+| Variable | Pflicht | Bedeutung |
+|---|---|---|
+| `DATABASE_URL` | ja | `postgresql://user:pass@host:port/db?schema=public` |
+| `JWT_SECRET` | ja | Schlüssel für Anmelde-Tokens, **mindestens 32 Zeichen**, sonst startet die Anwendung nicht (`openssl rand -base64 48`) |
+| `PORT` | nein | Standard 3000 |
+| `UPLOAD_DIR` | nein | Ablage der Anhänge, Standard `uploads` (relativ zum Arbeitsverzeichnis); Produktion `/opt/fallakte/shared/uploads` |
+| `SPRING_PROFILES_ACTIVE` | nein | `dev` für Demo-Daten; in Produktion **nie** setzen |
+| `SEED_ADMIN_PASSWORD`, `SEED_FALLMANAGER_PASSWORD` | nur im Profil `dev` | Startpasswörter der Demo-Konten |
+
+Vorlage: [`.env.example`](./.env.example). **Die Datei `.env` wird nie committet.**
+
+## Bauen und testen
+
+```bash
+./mvnw verify                          # Build und Tests (Testcontainers, Docker muss laufen) → target/fallakte-backend.jar
+java -jar target/fallakte-backend.jar  # mit den Umgebungsvariablen von oben
+```
+
+`./mvnw verify` **ohne** gesetzte `DATABASE_URL` ausführen; sonst verbinden sich auch die Integrationstests mit dieser
+Datenbank statt mit ihrem Testcontainer. Die API-Vertragstests (115 Tests über HTTP gegen ein laufendes Backend), der
+Aufbau der Pakete und der Schema-Nachweis gegenüber dem früheren Prisma-Schema sind in
+[docs/entwicklung.md](./docs/entwicklung.md) beschrieben.
 
 ## REST-API
 
@@ -55,17 +81,18 @@ Basis-URL: `http://localhost:3000/api` – alle Pfade außer `/health` und `/aut
 | GET / POST | `/cases/:caseId/termine` | Termine lesen / anlegen |
 | PATCH / DELETE | `/cases/:caseId/termine/:id` | Termin ändern / löschen |
 
-Eine vollständige OpenAPI-Dokumentation folgt mit dem Spring-Boot-Backend ([US-06](https://github.com/jfreiheit/fallakte_backend/issues/29)).
+Eine vollständige OpenAPI-Dokumentation folgt mit [US-06](https://github.com/jfreiheit/fallakte_backend/issues/29).
 
 ## Projektstruktur
 
 ```
-prisma/            Datenmodell (schema.prisma), Migrationen, Demo-Daten (seed.ts)
-src/index.ts       Express-App, CORS, Routen
-src/db.ts          Prisma-Client
-src/middleware/    Anmeldung (JWT) und Rollenprüfung
-src/routes/        auth, users, cases, documents, kfza, attachments, termine
-docs/              Betrieb und Deployment (docs/betrieb/), Entscheidungen (docs/adr/), bisherige User Stories (docs/user-stories/)
+pom.xml, mvnw                      Maven-Projekt (Wrapper)
+src/main/java/de/htwberlin/fallakte/   Anwendung, je fachlichem Bereich ein Paket (auth, cases, documents, kfza, …)
+src/main/resources/db/migration/   Flyway-Migrationen
+src/test/java/…/vertrag/           API-Vertragstests
+src/test/resources/prisma-migrationen/  frühere Prisma-Migrationen (nur für den Schema-Nachweis)
+ops/                               systemd-Drop-in und Backup-Skripte für den Server
+docs/                              Entwicklung, Betrieb (docs/betrieb/), Entscheidungen (docs/adr/), frühere User Stories
 ```
 
 ## Deployment

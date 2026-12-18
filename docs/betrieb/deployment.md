@@ -23,18 +23,18 @@ sequenceDiagram
 | | Frontend (`fallakte_frontend`) | Backend (`fallakte_backend`) |
 |---|---|---|
 | Workflow | `.github/workflows/ci.yml` | `.github/workflows/ci.yml` |
-| Build | `ng test`, `ng build` → Artefakt `frontend-dist` | Spring: `./mvnw verify`, Vertragstests gegen das JAR (PostgreSQL-Service) → Artefakt `backend-jar`. Express wird bis #75 weiter gebaut und gegen den Vertrag getestet, aber nicht mehr ausgeliefert |
+| Build | `ng test`, `ng build` → Artefakt `frontend-dist` | `./mvnw verify`, Vertragstests gegen das JAR (PostgreSQL-Service) → Artefakt `backend-jar` |
 | Ziel | `/opt/fallakte/frontend/releases/<commit>` | `/opt/fallakte/backend/releases/<commit>/fallakte-backend.jar` (+ Link `uploads` → `/opt/fallakte/shared/uploads`) |
 | Aktivieren | Link `/opt/fallakte/frontend/current` umsetzen (Apache liefert direkt aus) | Link `/opt/fallakte/backend/current` umsetzen, `sudo systemctl restart fallakte-api.service` |
 | Prüfung | ausgelieferte `index.html` = neue (SHA-256) | `GET http://127.0.0.1:3000/api/health` (max. 90 s) |
 | Bei Fehler | Job rot | **automatischer Rückfall** auf die vorige JAR-Release, Job rot |
-| Aufbewahrung | neueste 3 Releases | neueste 3 Releases, dazu bis #75 die letzte Express-Release (Rückweg) |
+| Aufbewahrung | neueste 3 Releases | neueste 3 JAR-Releases (eine Express-Release für den Rückweg bleibt unberührt, bis der Admin sie entfernt) |
 
 **Datenbank-Migrationen** führt nicht der Runner aus, sondern die Anwendung selbst beim Start (Flyway, als Benutzer
-`fallakte`; bis zur Umstellung #28 Prisma per `ExecStartPre`). Der Runner hat dadurch keinen Zugriff auf die
+`fallakte`). Der Runner hat dadurch keinen Zugriff auf die
 Zugangsdaten in `/opt/fallakte/.env`.
 
-**Solange der Dienst noch Node startet** (vor der Umstellung, [umstellung-spring.md](./umstellung-spring.md)), stellt der
+**Startet der Dienst Node** (Rückweg zu Express genutzt, [umstellung-spring.md](./umstellung-spring.md)), stellt der
 Job die JAR-Release nur bereit: `current` bleibt, kein Neustart, gelbe Warnung „Release nur bereitgestellt“.
 
 **Pull Requests** werden gebaut und getestet, aber nie ausgeliefert. Workflows aus Pull Requests externer Personen laufen

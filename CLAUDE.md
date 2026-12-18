@@ -27,7 +27,7 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
   (`/opt/fallakte/backend/releases/<sha>`, Link `current`, Health-Check, automatischer Rückfall). Details: `docs/betrieb/`, ADR 0002.
 - GitHub erreicht gaw **nicht** per SSH (Firewall: SSH nur aus dem HTW-Netz) – nichts per SSH-Push planen.
 - Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`). **Seit 2026-12-18 läuft
-  Spring Boot** (Java 25, `java -jar fallakte-backend.jar`); Flyway migriert beim Start. Rückweg zu Express bis #75:
+  Spring Boot** (Java 25, `java -jar fallakte-backend.jar`); Flyway migriert beim Start. Rückweg zu Express bis zum Aufräumen (#75):
   `docs/betrieb/umstellung-spring.md`, Abschnitt 4 (ADR 0006).
 - Claude hat **keinen** Root-SSH-Zugriff: Befehle für den Server dem Nutzer geben und Ausgabe zurückmelden lassen
   (keine `set -e` in solchen Befehlsblöcken – beendet die SSH-Sitzung).
@@ -37,13 +37,13 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 
 1. US-02: Repos getrennt, Historie übernommen und bereinigt (erledigt).
 2. US-03: Deployment via GitHub Actions (seit 2026-12-02 live).
-3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema bleiben 1:1 gleich (ADR 0003).
-   Code bis zur Umstellung (#28) in `spring/` (`./mvnw verify`, JDK 25). Reihenfolge: #18 → #27 (Vertragstests zuerst
-   gegen Express) → #19 ✓ → #20 ✓ (ADR 0005) → #21 ✓/#22 ✓ → #23 ✓/#25 ✓ → #24 ✓ → #26 ✓ → #27 Teil 2 ✓ → #28 ✓ (live seit 2026-12-18) → #75
-   (Express entfernen, `spring/` an die Wurzel).
+3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema 1:1 wie zuvor (ADR 0003).
+   Live seit 2026-12-18 (#28). Express ist mit #75 aus dem Repo entfernt; offen ist nur noch das Aufräumen auf gaw
+   (Express-Release, Node.js, `/opt/fallakte/rueckweg/`) ab 2026-12-25.
+   Bauen und testen: `./mvnw verify` an der Wurzel (JDK 25, Docker für Testcontainers, **ohne** gesetzte `DATABASE_URL`).
 4. US-06/07: OpenAPI + JavaDoc (GitHub Pages, im Wiki verlinkt), Entwicklungsdoku mit ADRs.
 
-## Datenmodell-Hinweise (aktuelles Prisma-Schema)
+## Datenmodell-Hinweise (Schema aus Flyway `V1`, ursprünglich von Prisma angelegt)
 
 - Tabellen: `users`, `cases`, `form_documents`, `kfza_assessments`, `attachments`, `termine`.
 - `Case.berechtigtSeit` / `letzteAktivitaet` sind **Anzeige-Strings** („12.03.2024“, „gestern“), kein `DateTime`.

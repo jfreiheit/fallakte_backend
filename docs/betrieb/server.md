@@ -9,7 +9,7 @@ Root-Zugriff hat nur der Admin (SSH nur aus dem HTW-Netz).
 flowchart LR
   Browser -- HTTPS 443 --> Apache
   Apache -- "statische Dateien" --> FE["/opt/fallakte/frontend/current"]
-  Apache -- "ProxyPass /api" --> API["fallakte-api (Node, :3000)<br>User fallakte"]
+  Apache -- "ProxyPass /api" --> API["fallakte-api (Java, :3000)<br>User fallakte"]
   API --> PG[(PostgreSQL 17<br>DB gaw)]
   API --> UP["/opt/fallakte/shared/uploads"]
   RF["Runner gaw-frontend"] -. "ausgehend HTTPS" .-> GitHub
@@ -29,11 +29,11 @@ flowchart LR
 ```
 /opt/fallakte/
 ├── .env                        root:fallakte 640 – DATABASE_URL, JWT_SECRET (≥ 32 Zeichen), CORS_ORIGIN (nie ins Repo!)
-├── rueckweg/                   root 750 – Drop-ins für Spring und Express (Umstellung #28, bis #75)
+├── rueckweg/                   root 750 – Drop-ins für Spring und Express (Rückweg, wird beim Aufräumen #75 entfernt)
 ├── shared/uploads/             fallakte 2750 – hochgeladene Dokumente, je Fall ein Unterordner
 ├── frontend/releases/<commit>/ fallakte-deploy:fallakte 2755
 ├── frontend/current            → aktuelle Frontend-Release (Apache-DocumentRoot)
-├── backend/releases/<commit>/  fallakte-deploy:fallakte 2755 – fallakte-backend.jar (bis #28: dist/ + node_modules/), uploads → shared/uploads
+├── backend/releases/<commit>/  fallakte-deploy:fallakte 2755 – fallakte-backend.jar, uploads → shared/uploads (bis zum Aufräumen #75 zusätzlich eine Express-Release mit dist/)
 └── backend/current             → aktuelle Backend-Release (WorkingDirectory des Dienstes)
 /opt/actions-runner/{frontend,backend}/   GitHub-Runner (je Repo einer)
 ```
@@ -50,23 +50,13 @@ flowchart LR
 
 Drop-in für das Deployment:
 
-```ini
-# /etc/systemd/system/fallakte-api.service.d/github-deploy.conf
-[Service]
-WorkingDirectory=/opt/fallakte/backend/current
-EnvironmentFile=/opt/fallakte/.env
-Environment=CHECKPOINT_DISABLE=1
-ExecStartPre=/opt/fallakte/backend/current/node_modules/.bin/prisma migrate deploy
-ExecStart=
-ExecStart=/usr/bin/node dist/index.js
-```
+`/etc/systemd/system/fallakte-api.service.d/github-deploy.conf` = [`ops/systemd/github-deploy.conf`](../../ops/systemd/github-deploy.conf):
+startet `java -Xmx256m … -jar fallakte-backend.jar` im Ordner `current`, liest `/opt/fallakte/.env` und setzt `UPLOAD_DIR`.
+Kein `ExecStartPre`: Flyway migriert beim Start der Anwendung. Seit 2026-12-18 (#28, ADR 0006).
 
-Node.js 22 kommt aus dem NodeSource-Repository (`/usr/bin/node`).
-
-**Seit der Umstellung auf Spring Boot am 2026-12-18 (#28, ADR 0006)** ersetzt [`ops/systemd/github-deploy.conf`](../../ops/systemd/github-deploy.conf)
-diesen Drop-in. Er startet `java -Xmx256m … -jar fallakte-backend.jar`, ohne `ExecStartPre`, denn Flyway migriert beim Start,
-und setzt `UPLOAD_DIR`. Java 25 kommt aus dem Adoptium-apt-Repo (`temurin-25-jre`, `/usr/bin/java`, in `unattended-upgrades`).
-Der Express-Drop-in liegt bis #75 als Rückweg in `/opt/fallakte/rueckweg/`. Ablauf: [umstellung-spring.md](./umstellung-spring.md).
+Java 25 kommt aus dem Adoptium-apt-Repo (`temurin-25-jre`, `/usr/bin/java`, in `unattended-upgrades`). Bis zum Aufräumen
+(#75) liegen Node.js 22 (NodeSource) und der Express-Drop-in in `/opt/fallakte/rueckweg/` noch als Rückweg bereit,
+siehe [umstellung-spring.md](./umstellung-spring.md).
 
 ## Firewall (nftables, `/etc/nftables.conf`)
 
@@ -80,7 +70,7 @@ eingeschränkt werden, sonst verlieren die Runner die Verbindung zu GitHub.
 
 ## Neu einrichten (Kurzfassung)
 
-1. Debian 13, Pakete: `apache2 postgresql nodejs` (NodeSource 22), `curl rsync sudo`; Apache-Module `proxy proxy_http headers rewrite ssl`.
+1. Debian 13, Pakete: `apache2 postgresql temurin-25-jre` (Adoptium-apt-Repo), `curl rsync sudo`, 1 GB Swap; Apache-Module `proxy proxy_http headers rewrite ssl`.
 2. Benutzer `fallakte` und `fallakte-deploy` (System, `--shell /usr/sbin/nologin`, Home von `fallakte-deploy` = `/opt/actions-runner`).
 3. Verzeichnisse und Rechte wie oben anlegen; `.env` aus `.env.example` des Backend-Repos erstellen (`root:fallakte 640`).
 4. Grund-Unit `fallakte-api.service` (User `fallakte`, `Restart=always`) + Drop-in wie oben; Apache-VirtualHost mit

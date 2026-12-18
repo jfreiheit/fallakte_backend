@@ -1,54 +1,21 @@
-# Spring-Boot-Backend (in Arbeit, US-04)
+# Entwicklung: Aufbau und Tests des Backends
 
-Neuimplementierung des Express-Backends mit Spring Boot 4.2 / Java 25 – siehe [ADR 0003](../docs/adr/0003-backend-spring-boot.md)
-und Story [#17](https://github.com/jfreiheit/fallakte_backend/issues/17). **Noch nicht produktiv**; produktiv ist bis zur
-Umstellung (#28) das Express-Backend im Repo-Wurzelverzeichnis.
+Ergänzt die [README](../README.md) (Start, Konfiguration). Entscheidungen: [ADR](./adr/README.md).
 
-## Voraussetzungen
-- JDK 25 (z. B. Temurin: `brew install --cask temurin@25`)
-- Maven ist nicht nötig – der Wrapper `./mvnw` lädt die passende Version (3.10.2).
+## Schema-Nachweis (`FlywayBaselineTest`)
 
-## Bauen, testen, starten
-```bash
-cd spring
-./mvnw verify                          # Build + Tests, erzeugt target/fallakte-backend.jar
-PORT=3000 java -jar target/fallakte-backend.jar
-curl http://localhost:3000/api/health  # {"status":"ok","service":"fallakte-server"}
-```
-
-Konfiguration über dieselben Umgebungsvariablen wie das Express-Backend:
-
-| Variable | Pflicht | Bedeutung |
-|---|---|---|
-| `DATABASE_URL` | ja | PostgreSQL im Prisma-Format `postgresql://user:pass@host:port/db?schema=public` |
-| `JWT_SECRET` | ja | Schlüssel für Anmelde-Tokens, **mindestens 32 Zeichen** – sonst startet die Anwendung nicht. Erzeugen: `openssl rand -base64 48` |
-| `PORT` | nein | Standard 3000 |
-| `SPRING_PROFILES_ACTIVE` | nein | `dev` für die lokale Entwicklung mit Demo-Daten (siehe unten); in Produktion **nie** setzen |
-| `SEED_ADMIN_PASSWORD`, `SEED_FALLMANAGER_PASSWORD` | nur im Profil `dev` | Startpasswörter der Demo-Konten, mindestens 12 Zeichen – sonst startet die Anwendung im Profil `dev` nicht |
-| `UPLOAD_DIR` | nein | Ablage der Anhänge, Standard `uploads` (relativ zum Arbeitsverzeichnis). Aufbau wie bei Express: `<UPLOAD_DIR>/<caseId>/<zufälliger Name>`. Produktion: `/opt/fallakte/shared/uploads` (wird mit #28 gesetzt) |
-
-### Lokal entwickeln mit Demo-Daten (Profil `dev`)
-Im Profil `dev` befüllt `DemoDaten` eine **leere** Datenbank (keine Benutzer) mit denselben Daten wie `prisma/seed.ts`:
-`admin`, `maria.koch` und `stefan.berger` mit je 4 Fällen. Ist schon ein Benutzer vorhanden, passiert nichts.
-Ohne Profil `dev` (also auch in Produktion) gibt es den Seeder nicht.
-
-```bash
-# PostgreSQL lokal, z. B.: docker run -d --name fallakte-pg -e POSTGRES_PASSWORD=dev -p 5432:5432 postgres:17
-export DATABASE_URL='postgresql://postgres:dev@localhost:5432/postgres?schema=public'
-export JWT_SECRET="$(openssl rand -base64 48)" SEED_ADMIN_PASSWORD=… SEED_FALLMANAGER_PASSWORD=…   # je ≥ 12 Zeichen
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev     # oder: SPRING_PROFILES_ACTIVE=dev java -jar target/fallakte-backend.jar
-```
-
-Damit laufen auch die Vertragstests gegen Spring ohne Node.js (siehe unten, `-Dcontract.baseUrl=http://localhost:3000`).
-
-In den Tests ersetzt `src/test/resources/config/application.properties` das Secret durch einen Zufallswert je Lauf.
+Die Migration `V1` (Flyway) bildet das Schema nach, das Prisma in Produktion angelegt hatte ([ADR 0004](./adr/0004-flyway-baseline.md)).
+`FlywayBaselineTest` spielt dafür die früheren Prisma-Migrationen aus `src/test/resources/prisma-migrationen/` in eine
+Datenbank ein und vergleicht deren Schema mit einer Datenbank, die nur Flyway angelegt hat (`pg_dump --schema-only`).
+Außerdem prüft er, dass eine Datenbank im Zustand der Produktion per Baseline übernommen wird, ohne dass sich Daten ändern.
+Die Prisma-Migrationen sind nur noch Testdaten und dürfen nicht geändert werden.
 
 ## Aufbau
 Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 
 | Paket | Inhalt |
 |---|---|
-| `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](../docs/adr/0005-anmeldung-jwt-sperre.md) |
+| `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](./adr/0005-anmeldung-jwt-sperre.md) |
 | `common` | einheitliche Fehlerantworten `{"error": "…"}` (`ApiFehler`, `FehlerBehandlung`), JSON-Zeitformat (`JsonKonfig`), Lesen von Bodys mit JavaScript-Semantik (`JsWerte`) |
 | `config` | `DATABASE_URL`, Uhr |
 | `demo` | Demo-Daten im Profil `dev` (`DemoDaten`) |
@@ -58,7 +25,7 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 | `documents`, `kfza` | Formulare und KFZA-Auswertungen unter `/api/cases/:caseId/…` (`DokumenteController`, `KfzaController`); JSON-Spalten werden unverändert gespeichert und ausgeliefert |
 | `termine` | Termine je BEM-Schritt `/api/cases/:caseId/termine` (`TermineController`); Datum wird wie JavaScript `new Date()` gelesen (`common/JsDatum`) |
 | `attachments` | Word/PDF je BEM-Schritt `/api/cases/:caseId/attachments` (`AnhaengeController`); Dateien im Upload-Verzeichnis (`UploadAblage`): zufällige Namen, jeder Pfad muss im Ordner des Falls liegen (Schutz vor Path-Traversal) |
-| `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)) |
+| `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](./adr/0004-flyway-baseline.md)) |
 
 Controller bekommen den angemeldeten Benutzer als Parameter: `public X methode(TokenInhalt angemeldet)`.
 Rolle und Token sind dann schon geprüft.
@@ -67,28 +34,27 @@ Rolle und Token sind dann schon geprüft.
 
 115 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
 Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind der verbindliche Vertrag:
-zuerst gegen Express (Ist-Stand), dann unverändert gegen Spring. Nach dem Entfernen von Express (#75) bleiben sie die
-Regressionstests der API, auf die sich das Frontend verlässt.
+entstanden gegen das frühere Express-Backend (Ist-Stand), dann unverändert gegen Spring erfüllt. Seit dem Entfernen von
+Express (#75) sind sie die Regressionstests der API, auf die sich das Frontend verlässt.
 
 `RechteVertragTest` enthält die **vollständige Liste aller 23 Routen** und prüft für jede: ohne Token 401, falsche Rolle
 403, fremder und unbekannter Fall 404. Neue Route → dort eintragen (die Anzahl wird mitgeprüft). Die übrigen Klassen
 prüfen je Bereich Inhalte und 400er.
 
 ```bash
-# Backend mit frisch migrierter + geseedeter DB starten (Express: npm run build && node dist/index.js;
-# Spring: Profil dev, siehe oben), dann:
+# Backend mit leerer Datenbank im Profil dev starten (siehe README, „Lokal starten“), dann:
 export JWT_SECRET=… SEED_ADMIN_PASSWORD=… SEED_FALLMANAGER_PASSWORD=…   # dieselben Werte wie das Backend
 ./mvnw test -Dtest='*VertragTest' -Dcontract.baseUrl=http://localhost:3000
 ```
 
-Ohne `-Dcontract.baseUrl` werden sie übersprungen (normales `./mvnw verify`). Im CI laufen sie bei jedem PR **zweimal**:
-im Job „Build und Tests“ gegen Express (mit `seed.ts`) und im Job „Spring Boot – Build und Tests“ gegen das fertige JAR
-(Profil `dev`, Demo-Daten aus `DemoDaten`). Der Spring-Job prüft außerdem, dass das Profil `dev` ohne `SEED_*` nicht startet.
+Ohne `-Dcontract.baseUrl` werden sie übersprungen (normales `./mvnw verify`). Im CI-Job „Build und Tests“ laufen sie bei
+jedem PR gegen das fertige JAR (Profil `dev`, Demo-Daten aus `DemoDaten`). Der Job prüft außerdem, dass das Profil `dev`
+ohne `SEED_*` nicht startet.
 
 Hinweis: `./mvnw verify` **ohne** gesetzte `DATABASE_URL` ausführen – ist sie gesetzt, verbinden sich auch die
 Integrationstests mit dieser Datenbank statt mit ihrem Testcontainer.
 
-### Feinheiten, die das Spring-Backend nachbilden muss
+### Feinheiten des Vertrags (vom Express-Backend übernommen)
 
 | Bereich | Verhalten |
 |---|---|
@@ -108,7 +74,7 @@ Integrationstests mit dieser Datenbank statt mit ihrem Testcontainer.
 | Anhänge | nur PDF/DOC/DOCX (geprüft wird der angegebene MIME-Typ, nicht der Inhalt), Grenze **unter** 20 MiB (genau 20 MiB → 400, Spring: `max-file-size=20971519B`); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` (Spring: `JsWerte.encodeURIComponent`, nicht `URLEncoder`); Prüfreihenfolge Fall → Größe → Typ → `file` → Schritt |
 | Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager`; Passwort ≥ 6 Zeichen. Nur Spring: `DELETE` löscht nur Fallmanager (Admin-ID → 404), damit sich kein Admin selbst oder den letzten Admin entfernt |
 
-Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs,
+Bewusst **nicht** Teil des Vertrags (früheres Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs,
 ungültiges JSON und falsche JSON-Typen (z. B. `"vorname": 5`, `"firma": null`) führen bei Express zu 500, bei Spring zu
 400 `Ungültige Anfrage.` Fehlertexte mit Werten (`Ungültiger Status: …`) geben den Wert wie JavaScript `String(…)` aus
 (`JsWerte.text`).

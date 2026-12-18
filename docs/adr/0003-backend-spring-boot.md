@@ -43,3 +43,12 @@ und das Frontend dürfen von der Umstellung nichts merken.
   inklusive Fehlerfällen abgedeckt (115 Tests).
 - Das Entfernen von Express und das Verschieben von `spring/` an die Wurzel ist als eigenes Sub-Issue #75 geplant (nach #28).
   Dann entfällt der Express-Job; die Vertragstests bleiben als Regressionstests gegen Spring.
+
+## Nachtrag 2026-12-18 – Abschluss (#28, #75)
+- Seit 2026-12-18 läuft Spring Boot in Produktion (#28, [ADR 0006](./0006-umstellung-und-rueckweg.md)).
+- Mit #75 ist Express aus dem Repo entfernt, der Java-Code liegt an der Wurzel (`git mv`, Historie erhalten). Die CI hat
+  nur noch den Job „Build und Tests“ (Spring, inklusive Vertragstests); er ist der einzige Pflicht-Check für `main`.
+- Abweichend vom ursprünglichen Plan bleiben die Prisma-Migrationen als Testdaten (`src/test/resources/prisma-migrationen/`):
+  `FlywayBaselineTest` weist damit weiterhin nach, dass `V1` dem Produktionsschema entspricht.
+- Auf dem Server bleibt der Rückweg zu Express (Release, Node.js, Drop-in) bis etwa eine Woche nach der Umstellung;
+  danach räumt der Admin ihn ab (letzter Schritt von #75).
