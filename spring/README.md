@@ -23,6 +23,7 @@ Konfiguration über dieselben Umgebungsvariablen wie das Express-Backend:
 | `DATABASE_URL` | ja | PostgreSQL im Prisma-Format `postgresql://user:pass@host:port/db?schema=public` |
 | `JWT_SECRET` | ja | Schlüssel für Anmelde-Tokens, **mindestens 32 Zeichen** – sonst startet die Anwendung nicht. Erzeugen: `openssl rand -base64 48` |
 | `PORT` | nein | Standard 3000 |
+| `UPLOAD_DIR` | nein | Ablage der Anhänge, Standard `uploads` (relativ zum Arbeitsverzeichnis). Aufbau wie bei Express: `<UPLOAD_DIR>/<caseId>/<zufälliger Name>`. Produktion: `/opt/fallakte/shared/uploads` (wird mit #28 gesetzt) |
 
 In den Tests ersetzt `src/test/resources/config/application.properties` das Secret durch einen Zufallswert je Lauf.
 
@@ -39,14 +40,15 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 | `cases` | Fälle `/api/cases` (`FaelleController`); `FallZugriff.eigenerFall(id, angemeldet)` prüft für **alle** Routen unter `/api/cases/:id…` die Zugehörigkeit (fremd/unbekannt → 404) |
 | `documents`, `kfza` | Formulare und KFZA-Auswertungen unter `/api/cases/:caseId/…` (`DokumenteController`, `KfzaController`); JSON-Spalten werden unverändert gespeichert und ausgeliefert |
 | `termine` | Termine je BEM-Schritt `/api/cases/:caseId/termine` (`TermineController`); Datum wird wie JavaScript `new Date()` gelesen (`common/JsDatum`) |
-| `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)), später auch Controller |
+| `attachments` | Word/PDF je BEM-Schritt `/api/cases/:caseId/attachments` (`AnhaengeController`); Dateien im Upload-Verzeichnis (`UploadAblage`): zufällige Namen, jeder Pfad muss im Ordner des Falls liegen (Schutz vor Path-Traversal) |
+| `users`, `cases`, `documents`, `kfza`, `attachments`, `termine` | Entities und Repositories ([ADR 0004](../docs/adr/0004-flyway-baseline.md)) |
 
 Controller bekommen den angemeldeten Benutzer als Parameter: `public X methode(TokenInhalt angemeldet)`.
 Rolle und Token sind dann schon geprüft.
 
 ## API-Vertragstests (`src/test/java/.../vertrag`, #27)
 
-42 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
+43 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
 Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind der verbindliche Vertrag:
 zuerst gegen Express (Ist-Stand), später unverändert gegen Spring.
 
@@ -76,13 +78,19 @@ gegen Express.
 | Formulare / KFZA | Pflichtfeld wird **vor** der Fallzugehörigkeit geprüft (400 vor 404); Speichern setzt `letzteAktivitaet` = `gerade eben` |
 | Termine | Fallzugehörigkeit wird **vor** den Feldern geprüft; fehlender Schritt → `Ungültiger Schritt: undefined`; Datum wird wie JavaScript `new Date()` gelesen (`2026-12-10` = Mitternacht UTC) |
 | Sortierung | Fälle `id` ↑, Formulare `updatedAt` ↓, KFZA `createdAt` ↓, Anhänge `uploadedAt` ↓, Termine `datum` ↑ |
-| Anhänge | nur PDF/DOC/DOCX, Grenze **unter** 20 MiB (genau 20 MiB → 400); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` |
+| Anhänge | nur PDF/DOC/DOCX (geprüft wird der angegebene MIME-Typ, nicht der Inhalt), Grenze **unter** 20 MiB (genau 20 MiB → 400, Spring: `max-file-size=20971519B`); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` (Spring: `JsWerte.encodeURIComponent`, nicht `URLEncoder`); Prüfreihenfolge Fall → Größe → Typ → `file` → Schritt |
 | Benutzer | `GET /users` nur Fallmanager, nach Name sortiert, mit `_count.cases`; neue Benutzer sind immer `fallmanager`; Passwort ≥ 6 Zeichen. Nur Spring: `DELETE` löscht nur Fallmanager (Admin-ID → 404), damit sich kein Admin selbst oder den letzten Admin entfernt |
 
 Bewusst **nicht** Teil des Vertrags (Express-Fehlverhalten, Spring macht es richtig): nicht-numerische IDs,
 ungültiges JSON und falsche JSON-Typen (z. B. `"vorname": 5`, `"firma": null`) führen bei Express zu 500, bei Spring zu
 400 `Ungültige Anfrage.` Fehlertexte mit Werten (`Ungültiger Status: …`) geben den Wert wie JavaScript `String(…)` aus
 (`JsWerte.text`).
+
+Anhänge in Spring: Der Upload wird erst nach der Fallprüfung gelesen (`resolve-lazily`) und erst gespeichert, wenn
+alle Prüfungen bestanden sind – bei Fehlern bleibt keine Datei liegen. Tomcat-Grenzen sind angehoben:
+`max-part-header-size=8KB` (Standard 512 B reicht nicht für lange Dateinamen mit Umlauten) und `max-swallow-size=64MB`
+(sonst bricht Tomcat bei vorzeitiger Antwort – zu groß, 403, 404 – nach 2 MB die Verbindung ab, und die Fehlermeldung
+kommt im Browser nicht an).
 
 Termin-Datum (`JsDatum`): wie JavaScript – reines Datum = Mitternacht UTC, Uhrzeit ohne Zone = deutsche Zeit, Zahl =
 Millisekunden. Bewusst strenger: unmögliche Tage (`2026-02-30`, JS: 2. März), `null` und `true` (JS: 1.1.1970) sowie
