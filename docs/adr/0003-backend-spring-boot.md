@@ -35,3 +35,11 @@ und das Frontend dürfen von der Umstellung nichts merken.
 - Bis zur Umstellung laufen zwei Backends im Repo; CI baut und testet beide (Jobs „Build und Tests“ und „Spring Boot – Build und Tests“).
 - Speicher: das JAR braucht im Leerlauf ≈ 170 MB RSS (gemessen lokal, `-Xmx256m`); gaw hat 2 GB ohne Swap → vor der Umstellung Swap-Datei als Puffer.
 - Release-Größe sinkt von ≈ 280 MB (Node inkl. `node_modules`) auf ≈ 20–50 MB (JAR).
+
+## Nachtrag 2026-12-18 – Vertragsnachweis in der CI (#27), Ablösung von Express (#75)
+- Die Vertragstests laufen bei jedem PR gegen **beide** Backends: Express (Job „Build und Tests“, Seed per `seed.ts`) und
+  das Spring-JAR (Job „Spring Boot – Build und Tests“, Demo-Daten im Profil `dev`). Beide Jobs sind voneinander unabhängig.
+- `RechteVertragTest` prüft 401/403/404 für jede der 23 Routen; zusammen mit den Bereichstests sind alle Endpunkte
+  inklusive Fehlerfällen abgedeckt (115 Tests).
+- Das Entfernen von Express und das Verschieben von `spring/` an die Wurzel ist als eigenes Sub-Issue #75 geplant (nach #28).
+  Dann entfällt der Express-Job; die Vertragstests bleiben als Regressionstests gegen Spring.
