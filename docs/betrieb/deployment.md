@@ -23,16 +23,19 @@ sequenceDiagram
 | | Frontend (`fallakte_frontend`) | Backend (`fallakte_backend`) |
 |---|---|---|
 | Workflow | `.github/workflows/ci.yml` | `.github/workflows/ci.yml` |
-| Build | `ng test`, `ng build` → Artefakt `frontend-dist` | Build, Migrationen, Seed und Smoke-Test gegen PostgreSQL-Container → Artefakt `backend-release` (tar mit `dist`, `prisma`, Produktions-`node_modules`) |
-| Ziel | `/opt/fallakte/frontend/releases/<commit>` | `/opt/fallakte/backend/releases/<commit>` (+ Link `uploads` → `/opt/fallakte/shared/uploads`) |
+| Build | `ng test`, `ng build` → Artefakt `frontend-dist` | Spring: `./mvnw verify`, Vertragstests gegen das JAR (PostgreSQL-Service) → Artefakt `backend-jar`. Express wird bis #75 weiter gebaut und gegen den Vertrag getestet, aber nicht mehr ausgeliefert |
+| Ziel | `/opt/fallakte/frontend/releases/<commit>` | `/opt/fallakte/backend/releases/<commit>/fallakte-backend.jar` (+ Link `uploads` → `/opt/fallakte/shared/uploads`) |
 | Aktivieren | Link `/opt/fallakte/frontend/current` umsetzen (Apache liefert direkt aus) | Link `/opt/fallakte/backend/current` umsetzen, `sudo systemctl restart fallakte-api.service` |
-| Prüfung | ausgelieferte `index.html` = neue (SHA-256) | `GET http://127.0.0.1:3000/api/health` (max. 60 s) |
-| Bei Fehler | Job rot | **automatischer Rückfall** auf die vorige Release, Job rot |
-| Aufbewahrung | neueste 3 Releases | neueste 3 Releases |
+| Prüfung | ausgelieferte `index.html` = neue (SHA-256) | `GET http://127.0.0.1:3000/api/health` (max. 90 s) |
+| Bei Fehler | Job rot | **automatischer Rückfall** auf die vorige JAR-Release, Job rot |
+| Aufbewahrung | neueste 3 Releases | neueste 3 Releases, dazu bis #75 die letzte Express-Release (Rückweg) |
 
-**Datenbank-Migrationen** führt nicht der Runner aus, sondern der Dienst selbst vor jedem Start
-(`ExecStartPre=… prisma migrate deploy`, als Benutzer `fallakte`). Der Runner hat dadurch keinen Zugriff auf die
+**Datenbank-Migrationen** führt nicht der Runner aus, sondern die Anwendung selbst beim Start (Flyway, als Benutzer
+`fallakte`; bis zur Umstellung #28 Prisma per `ExecStartPre`). Der Runner hat dadurch keinen Zugriff auf die
 Zugangsdaten in `/opt/fallakte/.env`.
+
+**Solange der Dienst noch Node startet** (vor der Umstellung, [umstellung-spring.md](./umstellung-spring.md)), stellt der
+Job die JAR-Release nur bereit: `current` bleibt, kein Neustart, gelbe Warnung „Release nur bereitgestellt“.
 
 **Pull Requests** werden gebaut und getestet, aber nie ausgeliefert. Workflows aus Pull Requests externer Personen laufen
 erst nach Freigabe (Repo-Einstellung „Require approval for all external contributors“). Das GitHub-Environment
@@ -42,8 +45,7 @@ erst nach Freigabe (Repo-Einstellung „Require approval for all external contri
 
 - GitHub → Repo → **Actions** → Lauf „CI“ → Job „Deployment gaw“; außerdem Repo-Startseite → **Deployments**.
 - Wartet der Job gelb: Der Runner ist offline → [wartung.md](./wartung.md#runner).
-- Hinweis „Release nur bereitgestellt“: Apache bzw. der Dienst zeigen nicht auf `…/current`
-  (seit der Umstellung am 2026-12-02 nicht mehr zu erwarten).
+- Hinweis „Release nur bereitgestellt“: Der Dienst startet noch Node; die Umstellung auf Spring (#28) steht aus.
 
 ## Rollback (frühere Version wieder aktivieren)
 
@@ -73,7 +75,8 @@ einen manuellen Rollback.
 
 | Symptom | Prüfen |
 |---|---|
-| Health-Check fehlgeschlagen | `journalctl -u fallakte-api -n 100` (enthält auch die Ausgabe von `prisma migrate deploy`) |
+| Health-Check fehlgeschlagen | `journalctl -u fallakte-api -n 100` (Spring-Start inkl. Flyway; häufig: `JWT_SECRET` zu kurz, Datenbank nicht erreichbar) |
+| Zurück zu Express | [umstellung-spring.md, Abschnitt 4](./umstellung-spring.md#4-rückweg-zu-express-falls-später-ein-fehler-auffällt) |
 | „Apache liefert nicht die neue index.html aus“ | `grep -R DocumentRoot /etc/apache2/sites-enabled/`, `systemctl status apache2` |
 | Job wartet auf Runner | `systemctl status 'actions.runner.*'` |
 | Kein Platz | `df -h /`, siehe [wartung.md](./wartung.md#plattenplatz) |

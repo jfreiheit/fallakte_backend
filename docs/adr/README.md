@@ -10,5 +10,6 @@ ADRs werden nicht nachträglich umgeschrieben; wird eine Entscheidung revidiert,
 | [0003](./0003-backend-spring-boot.md) | Backend wird mit Spring Boot neu implementiert | angenommen | 2026-12-03 |
 | [0004](./0004-flyway-baseline.md) | Datenbankschema mit Flyway, Übernahme der Produktion per Baseline | angenommen | 2026-12-03 |
 | [0005](./0005-anmeldung-jwt-sperre.md) | Anmeldung: bcrypt, JWT (HS256) und Sperre nach Fehlversuchen | angenommen | 2026-12-03 |
+| [0006](./0006-umstellung-und-rueckweg.md) | Umstellung der Produktion auf Spring Boot und Rückweg zu Express | angenommen | 2026-12-18 |
 
 Vorlage: [0000-vorlage.md](./0000-vorlage.md)

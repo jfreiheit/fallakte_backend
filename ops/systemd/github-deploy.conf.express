@@ -1,0 +1,10 @@
+# Rückweg zum Express-Backend (#28, ADR 0006) – NICHT in fallakte-api.service.d/ ablegen, solange Spring läuft.
+# Auf gaw liegt diese Datei unter /opt/fallakte/rueckweg/; Anleitung: docs/betrieb/umstellung-spring.md
+# Inhalt = Drop-in des Express-Backends bis zur Umstellung.
+[Service]
+WorkingDirectory=/opt/fallakte/backend/current
+EnvironmentFile=/opt/fallakte/.env
+Environment=CHECKPOINT_DISABLE=1
+ExecStartPre=/opt/fallakte/backend/current/node_modules/.bin/prisma migrate deploy
+ExecStart=
+ExecStart=/usr/bin/node dist/index.js
