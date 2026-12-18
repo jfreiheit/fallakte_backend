@@ -16,6 +16,9 @@ public class FallZugriff {
     /** Meldung für fremde und unbekannte Fälle. */
     public static final String NICHT_GEFUNDEN = "Fall nicht gefunden.";
 
+    /** Meldung beim Schreiben in einen abgeschlossenen Fall (#88, ADR 0008). */
+    public static final String NUR_LESEN = "Der Fall ist abgeschlossen und kann nur gelesen werden.";
+
     private final BemCaseRepository cases;
 
     /** @param cases Fälle */
@@ -33,5 +36,30 @@ public class FallZugriff {
         return cases.findById(id)
                 .filter(f -> f.getUserId() != null && f.getUserId() == angemeldet.sub())
                 .orElseThrow(() -> new ApiFehler(HttpStatus.NOT_FOUND, NICHT_GEFUNDEN));
+    }
+
+    /**
+     * Wie {@link #eigenerFall}, aber nur für Fälle, in die geschrieben werden darf: Ein abgeschlossener Fall ist nur
+     * lesbar (#88, ADR 0008). Für alle schreibenden Routen unter {@code /api/cases/:id/…}.
+     *
+     * @param id Fall-ID
+     * @param angemeldet angemeldeter Fallmanager
+     * @return der Fall
+     * @throws ApiFehler 404 wie {@link #eigenerFall}, 409 bei abgeschlossenem Fall
+     */
+    public BemCase bearbeitbarerFall(int id, TokenInhalt angemeldet) {
+        BemCase f = eigenerFall(id, angemeldet);
+        nichtAbgeschlossen(f);
+        return f;
+    }
+
+    /**
+     * @param f Fall
+     * @throws ApiFehler 409, wenn der Fall abgeschlossen ist
+     */
+    public static void nichtAbgeschlossen(BemCase f) {
+        if (f.getStatus() == BemStatus.abgeschlossen) {
+            throw new ApiFehler(HttpStatus.CONFLICT, NUR_LESEN);
+        }
     }
 }

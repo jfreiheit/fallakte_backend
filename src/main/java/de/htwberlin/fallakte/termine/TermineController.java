@@ -79,14 +79,14 @@ public class TermineController {
      * @param caseId Fall-ID
      * @param body {@code {"docType", "datum", "status"?, "notiz"?}}
      * @return der neue Termin (201)
-     * @throws ApiFehler 404 bei fremdem Fall (zuerst), 400 bei ungültigem Schritt, Datum oder Status
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall (zuerst), 400 bei ungültigem Schritt, Datum oder Status
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public TerminAntwort anlegen(TokenInhalt angemeldet, @PathVariable int caseId,
             @RequestBody(required = false) JsonNode body) {
-        zugriff.eigenerFall(caseId, angemeldet);
+        zugriff.bearbeitbarerFall(caseId, angemeldet);
         JsonNode schritt = JsWerte.feld(body, "docType");
         if (schritt == null || !schritt.isString() || !SCHRITTE.contains(schritt.asString())) {
             throw new ApiFehler(HttpStatus.BAD_REQUEST, "Ungültiger Schritt: " + jsText(schritt));
@@ -109,7 +109,7 @@ public class TermineController {
      * @param id Termin-ID
      * @param body zu ändernde Felder
      * @return der geänderte Termin
-     * @throws ApiFehler 404 bei fremdem Fall oder Termin eines anderen Falls, 400 bei ungültigen Werten
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall oder Termin eines anderen Falls, 400 bei ungültigen Werten
      */
     @PatchMapping("/{id}")
     @Transactional
@@ -143,7 +143,7 @@ public class TermineController {
      * @param caseId Fall-ID
      * @param id Termin-ID
      * @return 204 ohne Inhalt
-     * @throws ApiFehler 404 bei fremdem Fall oder Termin eines anderen Falls
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall oder Termin eines anderen Falls
      */
     @DeleteMapping("/{id}")
     @Transactional
@@ -153,7 +153,7 @@ public class TermineController {
     }
 
     private Termin eigenerTermin(TokenInhalt angemeldet, int caseId, int id) {
-        zugriff.eigenerFall(caseId, angemeldet);
+        zugriff.bearbeitbarerFall(caseId, angemeldet);
         return termine.findById(id).filter(t -> t.getCaseId() == caseId)
                 .orElseThrow(() -> new ApiFehler(HttpStatus.NOT_FOUND, NICHT_GEFUNDEN));
     }

@@ -24,6 +24,14 @@ erscheinen in `GET /kfza` und in `kfzaAssessments`. An ihnen lässt sich nur `ma
 (`PATCH /kfza/{id}/massnahmen`). Der Entwurf ändert die letzte Aktivität des Falls nicht. Hintergrund:
 [ADR 0007](./adr/0007-kfza-entwurf-und-massnahmen.md).
 
+## Abgeschlossene Fälle (#88)
+
+Ein Fall mit `status = abgeschlossen` ist **nur lesbar**. Schreibende Routen holen den Fall über
+`FallZugriff.bearbeitbarerFall` statt `eigenerFall` und liefern dann 409 „Der Fall ist abgeschlossen und kann nur gelesen
+werden.“. `PATCH /cases/:id` lässt bei abgeschlossenem Fall nur `status` zu, also das Wiedereröffnen. Lesen, Herunterladen
+und das Löschen des Falls bleiben erlaubt. **Neue schreibende Route unter `/cases/:id/…`:** `bearbeitbarerFall` verwenden
+und einen Fall in `AbgeschlossenVertragTest` ergänzen. Hintergrund: [ADR 0008](./adr/0008-abgeschlossene-faelle-nur-lesen.md).
+
 ## Fall löschen
 
 `DELETE /api/cases/:id` löscht den Fall samt Formularen, KFZA-Auswertungen, Anhängen und Terminen per Kaskade in der
@@ -55,7 +63,7 @@ Rolle und Token sind dann schon geprüft.
 
 ## API-Vertragstests (`src/test/java/.../vertrag`, #27)
 
-136 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
+139 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
 Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind der verbindliche Vertrag:
 entstanden gegen das frühere Express-Backend (Ist-Stand), dann unverändert gegen Spring erfüllt. Seit dem Entfernen von
 Express (#75) sind sie die Regressionstests der API, auf die sich das Frontend verlässt.
@@ -93,6 +101,7 @@ Integrationstests mit dieser Datenbank statt mit ihrem Testcontainer.
 | `GET /cases/:id` | enthält zusätzlich `documents` und `kfzaAssessments` (nicht Anhänge/Termine) |
 | Formulare / KFZA | Pflichtfeld wird **vor** der Fallzugehörigkeit geprüft (400 vor 404); Speichern setzt `letzteAktivitaet` = `gerade eben` |
 | KFZA seit #83 | Antworten zusätzlich mit `massnahmen` (Standard `{}`) und `updatedAt`. Entwurf: `GET` 200/204, `PUT` 200 (auch unvollständig, ändert die Aktivität nicht), `DELETE` immer 204. `PATCH …/massnahmen` nur für abgeschlossene Auswertungen des Falls, sonst 404 `KFZA-Auswertung nicht gefunden.`. Bei den neuen Routen wird der Fall **vor** den Feldern geprüft; ungültige Maßnahmen → 400 `Ungültige Maßnahmen.` |
+| Abgeschlossen seit #88 | Schreiben unter `/cases/:id/…` → 409 `Der Fall ist abgeschlossen und kann nur gelesen werden.` (nach 404, an derselben Stelle der Prüfreihenfolge); `PATCH /cases/:id` mit Profilfeldern → 409, nur mit `status` → 200 (Wiedereröffnen); Lesen, Download und `DELETE /cases/:id` erlaubt |
 | Termine | Fallzugehörigkeit wird **vor** den Feldern geprüft; fehlender Schritt → `Ungültiger Schritt: undefined`; Datum wird wie JavaScript `new Date()` gelesen (`2026-12-10` = Mitternacht UTC) |
 | Sortierung | Fälle `id` ↑, Formulare `updatedAt` ↓, KFZA `createdAt` ↓, Anhänge `uploadedAt` ↓, Termine `datum` ↑ |
 | Anhänge | nur PDF/DOC/DOCX (geprüft wird der angegebene MIME-Typ, nicht der Inhalt), Grenze **unter** 20 MiB (genau 20 MiB → 400, Spring: `max-file-size=20971519B`); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` (Spring: `JsWerte.encodeURIComponent`, nicht `URLEncoder`); Prüfreihenfolge Fall → Größe → Typ → `file` → Schritt |

@@ -83,6 +83,8 @@ Basis-URL: `http://localhost:3000/api` – alle Pfade außer `/health` und `/aut
 | GET / POST | `/cases/:caseId/termine` | Termine lesen / anlegen |
 | PATCH / DELETE | `/cases/:caseId/termine/:id` | Termin ändern / löschen |
 
+Ist ein Fall **abgeschlossen**, liefern alle schreibenden Routen unter `/cases/:id/…` den Status 409. Bei `PATCH /cases/:id` ist dann nur `status` erlaubt, also das Wiedereröffnen. Lesen und `DELETE /cases/:id` gehen weiter ([ADR 0008](docs/adr/0008-abgeschlossene-faelle-nur-lesen.md)).
+
 Eine vollständige OpenAPI-Dokumentation folgt mit [US-06](https://github.com/jfreiheit/fallakte_backend/issues/29).
 
 ## Projektstruktur

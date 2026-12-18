@@ -98,14 +98,14 @@ public class AnhaengeController {
      * @param caseId Fall-ID
      * @param anfrage die Anfrage; ohne Multipart-Inhalt fehlt die Datei
      * @return das neue Dokument (201)
-     * @throws ApiFehler 404 bei fremdem Fall (zuerst), 400 bei zu großer Datei, falschem Typ, fehlender Datei oder
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall (zuerst), 400 bei zu großer Datei, falschem Typ, fehlender Datei oder
      *         ungültigem Schritt
      */
     @PostMapping
     @Transactional
     public ResponseEntity<Anhang> hochladen(TokenInhalt angemeldet, @PathVariable int caseId,
             HttpServletRequest anfrage) {
-        BemCase fall = zugriff.eigenerFall(caseId, angemeldet);
+        BemCase fall = zugriff.bearbeitbarerFall(caseId, angemeldet);
         MultipartFile datei = null;
         String schritt = null;
         if (anfrage instanceof MultipartHttpServletRequest multipart) {
@@ -151,7 +151,7 @@ public class AnhaengeController {
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> herunterladen(TokenInhalt angemeldet, @PathVariable int caseId,
             @PathVariable int id) {
-        Attachment a = eigenesDokument(angemeldet, caseId, id);
+        Attachment a = eigenesDokument(angemeldet, caseId, id, false);
         Path datei = ablage.datei(caseId, a.getStoredName())
                 .orElseThrow(() -> new ApiFehler(HttpStatus.NOT_FOUND, DATEI_WEG));
         return ResponseEntity.ok()
@@ -168,12 +168,12 @@ public class AnhaengeController {
      * @param caseId Fall-ID
      * @param id Dokument-ID
      * @return 204 ohne Inhalt
-     * @throws ApiFehler 404 bei fremdem Fall oder Dokument eines anderen Falls
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall oder Dokument eines anderen Falls
      */
     @DeleteMapping("/{id}")
     @Transactional
     public ResponseEntity<Void> loeschen(TokenInhalt angemeldet, @PathVariable int caseId, @PathVariable int id) {
-        Attachment a = eigenesDokument(angemeldet, caseId, id);
+        Attachment a = eigenesDokument(angemeldet, caseId, id, true);
         anhaenge.delete(a);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -184,8 +184,13 @@ public class AnhaengeController {
         return ResponseEntity.noContent().build();
     }
 
-    private Attachment eigenesDokument(TokenInhalt angemeldet, int caseId, int id) {
-        zugriff.eigenerFall(caseId, angemeldet);
+    /** @param schreiben {@code true}: Fall darf nicht abgeschlossen sein (409, #88) */
+    private Attachment eigenesDokument(TokenInhalt angemeldet, int caseId, int id, boolean schreiben) {
+        if (schreiben) {
+            zugriff.bearbeitbarerFall(caseId, angemeldet);
+        } else {
+            zugriff.eigenerFall(caseId, angemeldet);
+        }
         return anhaenge.findById(id).filter(a -> a.getCaseId() == caseId)
                 .orElseThrow(() -> new ApiFehler(HttpStatus.NOT_FOUND, NICHT_GEFUNDEN));
     }
