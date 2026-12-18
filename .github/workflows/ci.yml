@@ -1,5 +1,5 @@
 # CI/CD: bei jedem Pull Request bauen und prüfen (GitHub-gehostete Runner);
-# bei Push auf main zusätzlich Release-Paket bauen und auf gaw ausliefern
+# bei Push auf main zusätzlich das JAR auf gaw ausliefern
 # (selbst gehosteter Runner, siehe docs/adr/0002-deployment-self-hosted-runner.md).
 name: CI
 on:
@@ -81,24 +81,9 @@ jobs:
           curl -s --retry 20 --retry-delay 1 --retry-connrefused -f http://localhost:3000/api/health > /dev/null
           (cd spring && ./mvnw -B -ntp test -Dtest='*VertragTest' -Dsurefire.failIfNoSpecifiedTests=false -Dcontract.baseUrl=http://localhost:3000) || { tail -50 express.log; kill $PID; exit 1; }
           kill $PID
-      - name: Release-Paket bauen (nur Produktionsabhängigkeiten)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          rm -rf node_modules
-          npm ci --omit=dev --no-audit --no-fund
-          # tar statt Einzeldateien: erhält Symlinks (node_modules/.bin) und Dateirechte
-          tar czf backend-release.tgz dist prisma package.json package-lock.json node_modules
-          du -h backend-release.tgz
-      - name: Release-Paket sichern
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v7
-        with:
-          name: backend-release
-          path: backend-release.tgz
-          retention-days: 7
 
   spring:
-    # Neues Spring-Boot-Backend (US-04, ADR 0003) – wird bis zur Umstellung (#28) nur gebaut und getestet, nicht ausgeliefert.
+    # Spring-Boot-Backend (US-04, ADR 0003) – wird ausgeliefert (seit #28, ADR 0006).
     # Bewusst unabhängig vom Express-Job: der fällt mit #75 weg, dieser Job bleibt.
     name: Spring Boot – Build und Tests
     runs-on: ubuntu-latest
@@ -149,10 +134,18 @@ jobs:
           grep -q "Demo-Daten angelegt" spring.log || { echo "Demo-Daten fehlen"; tail -50 spring.log; kill $PID; exit 1; }
           ./mvnw -B -ntp test -Dtest='*VertragTest' -Dsurefire.failIfNoSpecifiedTests=false -Dcontract.baseUrl=http://localhost:3000 || { tail -50 spring.log; kill $PID; exit 1; }
           kill $PID
+      - name: JAR sichern (für das Deployment)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-jar
+          path: spring/target/fallakte-backend.jar
+          retention-days: 7
 
   deploy:
     name: Deployment gaw
-    needs: build
+    # Express-Job bleibt bis #75 Voraussetzung: beide Backends müssen denselben API-Vertrag erfüllen
+    needs: [build, spring]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, gaw]
     environment:
@@ -170,39 +163,43 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: backend-release
+          name: backend-jar
           path: ${{ runner.temp }}/release
       - name: Release anlegen
         run: |
           rm -rf "$RELEASE" && mkdir -p "$RELEASE"
-          tar xzf "${{ runner.temp }}/release/backend-release.tgz" -C "$RELEASE"
+          mv "${{ runner.temp }}/release/fallakte-backend.jar" "$RELEASE/"
           ln -sfn "$SHARED_UPLOADS" "$RELEASE/uploads"
           rm -rf "${{ runner.temp }}/release"
       - name: Umschalten, neu starten, prüfen (automatischer Rückfall bei Fehler)
         run: |
-          PREV=$(readlink -f "$BASE/current" || true)
-          ln -sfn "$RELEASE" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
-          WD=$(systemctl show -p WorkingDirectory --value fallakte-api.service)
-          if [ "$WD" != "$BASE/current" ]; then
-            echo "::warning::Dienst nutzt noch $WD – Release nur bereitgestellt, kein Neustart (Umschaltung US-03.5 ausstehend)."
+          # Solange der Dienst noch Node startet (vor der Umstellung, docs/betrieb/umstellung-spring.md), nur bereitstellen:
+          # current bleibt, kein Neustart – die Umstellung selbst macht der Admin im Wartungsfenster.
+          if ! systemctl show -p ExecStart --value fallakte-api.service | grep -q java; then
+            echo "::warning::Dienst startet noch kein JAR – Release $RELEASE nur bereitgestellt (Umstellung #28 ausstehend)."
             exit 0
           fi
+          PREV=$(readlink -f "$BASE/current" || true)
+          ln -sfn "$RELEASE" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
           sudo /usr/bin/systemctl restart fallakte-api.service
-          if curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; then
+          if curl -sf --retry 45 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/api/health; then
             echo; echo "Deployment ${{ github.sha }} ist live."
           else
             echo "::error::Health-Check fehlgeschlagen – Rückfall auf $PREV"
-            if [ -n "$PREV" ] && [ -d "$PREV" ]; then
+            # Automatisch nur auf eine JAR-Release; der Rückweg zu Express ist manuell (docs/betrieb/umstellung-spring.md)
+            if [ -n "$PREV" ] && [ -f "$PREV/fallakte-backend.jar" ]; then
               ln -sfn "$PREV" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
               sudo /usr/bin/systemctl restart fallakte-api.service
             fi
             exit 1
           fi
-      - name: Alte Releases aufräumen (die neuesten ${{ env.KEEP }} bleiben)
+      - name: Alte Releases aufräumen (die neuesten ${{ env.KEEP }} bleiben, dazu die letzte Express-Release bis #75)
         if: always()
         run: |
           CUR=$(readlink -f "$BASE/current" || true)
+          EXPRESS=$(ls -1dt "$BASE"/releases/*/ 2>/dev/null | while read -r d; do [ -f "$d/dist/index.js" ] && { echo "${d%/}"; break; }; done)
+          [ -n "$EXPRESS" ] && echo "Rückweg-Release Express bleibt: $EXPRESS"
           ls -1dt "$BASE"/releases/*/ 2>/dev/null | tail -n +$((KEEP + 1)) | while read -r d; do
-            d=${d%/}; [ "$d" = "$CUR" ] && continue; echo "entferne $d"; rm -rf "$d"
+            d=${d%/}; [ "$d" = "$CUR" ] && continue; [ "$d" = "$EXPRESS" ] && continue; echo "entferne $d"; rm -rf "$d"
           done
           df -h / | tail -1

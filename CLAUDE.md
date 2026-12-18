@@ -26,7 +26,9 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 - **Deployment automatisch** bei Merge auf `main`: Build auf GitHub-Runnern, Auslieferung durch Self-hosted Runner auf gaw
   (`/opt/fallakte/backend/releases/<sha>`, Link `current`, Health-Check, automatischer Rückfall). Details: `docs/betrieb/`, ADR 0002.
 - GitHub erreicht gaw **nicht** per SSH (Firewall: SSH nur aus dem HTW-Netz) – nichts per SSH-Push planen.
-- Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`); Migrationen laufen per `ExecStartPre` im Dienst.
+- Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`). Migrationen: bis zur Umstellung (#28) Prisma per
+  `ExecStartPre`, danach Flyway beim Start der Anwendung. Deploy-Artefakt ist das JAR; solange der Dienst Node startet, wird
+  es nur bereitgestellt (ADR 0006, `docs/betrieb/umstellung-spring.md`).
 - Claude hat **keinen** Root-SSH-Zugriff: Befehle für den Server dem Nutzer geben und Ausgabe zurückmelden lassen
   (keine `set -e` in solchen Befehlsblöcken – beendet die SSH-Sitzung).
 - Backups: täglich 01:30 `fallakte-backup.timer` → `/var/backups/fallakte` (7 Tage), siehe `docs/betrieb/wartung.md` (US-10).

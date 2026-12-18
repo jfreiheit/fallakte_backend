@@ -28,11 +28,12 @@ flowchart LR
 
 ```
 /opt/fallakte/
-├── .env                        root:fallakte 640 – DATABASE_URL, JWT_SECRET, CORS_ORIGIN (nie ins Repo!)
+├── .env                        root:fallakte 640 – DATABASE_URL, JWT_SECRET (≥ 32 Zeichen), CORS_ORIGIN (nie ins Repo!)
+├── rueckweg/                   root 750 – Drop-ins für Spring und Express (Umstellung #28, bis #75)
 ├── shared/uploads/             fallakte 2750 – hochgeladene Dokumente, je Fall ein Unterordner
 ├── frontend/releases/<commit>/ fallakte-deploy:fallakte 2755
 ├── frontend/current            → aktuelle Frontend-Release (Apache-DocumentRoot)
-├── backend/releases/<commit>/  fallakte-deploy:fallakte 2755 (uploads → shared/uploads)
+├── backend/releases/<commit>/  fallakte-deploy:fallakte 2755 – fallakte-backend.jar (bis #28: dist/ + node_modules/), uploads → shared/uploads
 └── backend/current             → aktuelle Backend-Release (WorkingDirectory des Dienstes)
 /opt/actions-runner/{frontend,backend}/   GitHub-Runner (je Repo einer)
 ```
@@ -60,8 +61,12 @@ ExecStart=
 ExecStart=/usr/bin/node dist/index.js
 ```
 
-Node.js 22 kommt aus dem NodeSource-Repository (`/usr/bin/node`). Mit dem Spring-Boot-Backend (US-04) ändert sich der
-Dienst (Java 25, JAR statt Node) – diese Datei wird dann aktualisiert.
+Node.js 22 kommt aus dem NodeSource-Repository (`/usr/bin/node`).
+
+**Ab der Umstellung auf Spring Boot (#28, ADR 0006)** ersetzt [`ops/systemd/github-deploy.conf`](../../ops/systemd/github-deploy.conf)
+diesen Drop-in. Er startet `java -Xmx256m … -jar fallakte-backend.jar`, ohne `ExecStartPre`, denn Flyway migriert beim Start,
+und setzt `UPLOAD_DIR`. Java 25 kommt aus dem Adoptium-apt-Repo (`temurin-25-jre`, `/usr/bin/java`, in `unattended-upgrades`).
+Der Express-Drop-in liegt bis #75 als Rückweg in `/opt/fallakte/rueckweg/`. Ablauf: [umstellung-spring.md](./umstellung-spring.md).
 
 ## Firewall (nftables, `/etc/nftables.conf`)
 

@@ -7,6 +7,10 @@
   hatten sich 78 Updates angestaut.)
 - **Monatlich** prüfen: `apt-get -s upgrade | grep -c '^Inst'`; bei Bedarf `apt-get upgrade` und Neustart in einem ruhigen Moment.
 - Nach einem Neustart: `systemctl is-active fallakte-api apache2 postgresql 'actions.runner.*'`.
+- **Java** (seit #28): Updates aus dem Adoptium-Repo spielt `unattended-upgrades` ein. Ein neues JRE wird erst nach
+  `systemctl restart fallakte-api` genutzt; nach Java-Updates daher den Dienst in einem ruhigen Moment neu starten.
+- **Speicher:** `free -m` und `systemctl status fallakte-api` (Zeile „Memory“). Das JAR braucht etwa 170 bis 300 MB;
+  Swap (1 GB, `/swapfile`) ist nur Puffer und sollte kaum genutzt werden.
 
 ## Plattenplatz
 
@@ -79,7 +83,7 @@ halbjährlich. Abweichungen sind normal, wenn seit der Sicherung in der App gear
 ```bash
 D=$(ls -t /var/backups/fallakte/gaw_*.dump | head -1); U=$(ls -t /var/backups/fallakte/uploads_*.tgz | head -1); echo "Teste: $D und $U"
 runuser -u postgres -- createdb gaw_restore_test && runuser -u postgres -- pg_restore --no-owner --no-acl -d gaw_restore_test < "$D" && echo "RESTORE OK"
-for t in users cases form_documents kfza_assessments attachments termine _prisma_migrations; do
+for t in users cases form_documents kfza_assessments attachments termine _prisma_migrations flyway_schema_history; do
   q="select count(*) || ' / ' || coalesce(md5(string_agg(x::text, '|' order by x::text)), '-') from $t x"
   a=$(runuser -u postgres -- psql -tAc "$q" gaw); b=$(runuser -u postgres -- psql -tAc "$q" gaw_restore_test)
   [ "$a" = "$b" ] && s=GLEICH || s=ABWEICHUNG; printf '%-18s %-7s Anzahl Prod=%s Restore=%s\n' "$t" "$s" "${a%% *}" "${b%% *}"
