@@ -23,7 +23,23 @@ Konfiguration über dieselben Umgebungsvariablen wie das Express-Backend:
 | `DATABASE_URL` | ja | PostgreSQL im Prisma-Format `postgresql://user:pass@host:port/db?schema=public` |
 | `JWT_SECRET` | ja | Schlüssel für Anmelde-Tokens, **mindestens 32 Zeichen** – sonst startet die Anwendung nicht. Erzeugen: `openssl rand -base64 48` |
 | `PORT` | nein | Standard 3000 |
+| `SPRING_PROFILES_ACTIVE` | nein | `dev` für die lokale Entwicklung mit Demo-Daten (siehe unten); in Produktion **nie** setzen |
+| `SEED_ADMIN_PASSWORD`, `SEED_FALLMANAGER_PASSWORD` | nur im Profil `dev` | Startpasswörter der Demo-Konten, mindestens 12 Zeichen – sonst startet die Anwendung im Profil `dev` nicht |
 | `UPLOAD_DIR` | nein | Ablage der Anhänge, Standard `uploads` (relativ zum Arbeitsverzeichnis). Aufbau wie bei Express: `<UPLOAD_DIR>/<caseId>/<zufälliger Name>`. Produktion: `/opt/fallakte/shared/uploads` (wird mit #28 gesetzt) |
+
+### Lokal entwickeln mit Demo-Daten (Profil `dev`)
+Im Profil `dev` befüllt `DemoDaten` eine **leere** Datenbank (keine Benutzer) mit denselben Daten wie `prisma/seed.ts`:
+`admin`, `maria.koch` und `stefan.berger` mit je 4 Fällen. Ist schon ein Benutzer vorhanden, passiert nichts.
+Ohne Profil `dev` (also auch in Produktion) gibt es den Seeder nicht.
+
+```bash
+# PostgreSQL lokal, z. B.: docker run -d --name fallakte-pg -e POSTGRES_PASSWORD=dev -p 5432:5432 postgres:17
+export DATABASE_URL='postgresql://postgres:dev@localhost:5432/postgres?schema=public'
+export JWT_SECRET="$(openssl rand -base64 48)" SEED_ADMIN_PASSWORD=… SEED_FALLMANAGER_PASSWORD=…   # je ≥ 12 Zeichen
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev     # oder: SPRING_PROFILES_ACTIVE=dev java -jar target/fallakte-backend.jar
+```
+
+Damit laufen auch die Vertragstests gegen Spring ohne Node.js (siehe unten, `-Dcontract.baseUrl=http://localhost:3000`).
 
 In den Tests ersetzt `src/test/resources/config/application.properties` das Secret durch einen Zufallswert je Lauf.
 
@@ -35,6 +51,7 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 | `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](../docs/adr/0005-anmeldung-jwt-sperre.md) |
 | `common` | einheitliche Fehlerantworten `{"error": "…"}` (`ApiFehler`, `FehlerBehandlung`), JSON-Zeitformat (`JsonKonfig`), Lesen von Bodys mit JavaScript-Semantik (`JsWerte`) |
 | `config` | `DATABASE_URL`, Uhr |
+| `demo` | Demo-Daten im Profil `dev` (`DemoDaten`) |
 | `health` | `GET /api/health` |
 | `users` | Benutzerverwaltung `/api/users` (`UsersController`) |
 | `cases` | Fälle `/api/cases` (`FaelleController`); `FallZugriff.eigenerFall(id, angemeldet)` prüft für **alle** Routen unter `/api/cases/:id…` die Zugehörigkeit (fremd/unbekannt → 404) |
@@ -53,7 +70,8 @@ Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind
 zuerst gegen Express (Ist-Stand), später unverändert gegen Spring.
 
 ```bash
-# Backend mit frisch migrierter + geseedeter DB starten (Express: npm run build && node dist/index.js), dann:
+# Backend mit frisch migrierter + geseedeter DB starten (Express: npm run build && node dist/index.js;
+# Spring: Profil dev, siehe oben), dann:
 export JWT_SECRET=… SEED_ADMIN_PASSWORD=… SEED_FALLMANAGER_PASSWORD=…   # dieselben Werte wie das Backend
 ./mvnw test -Dtest='*VertragTest' -Dcontract.baseUrl=http://localhost:3000
 ```
