@@ -47,7 +47,13 @@ größeren Änderungen an der API.
      („Ergebnisse gespeichert.“) → erscheint in der Fallakte
 10. **Vorlagen**
     - [ ] Vorlagen-Seite öffnet sich, eine Vorlage (z. B. Informationsgespräch) lässt sich öffnen
-11. **Testfall löschen** (seit jfreiheit/fallakte_frontend#26 über die Oberfläche)
+11. **Abschließen und wieder öffnen** (jfreiheit/fallakte_backend#87)
+    - [ ] „Profil bearbeiten“ → BEM-Status „Abgeschlossen“ → speichern (ohne Rückfrage) → Fallakte zeigt
+      „Abgeschlossen – nur zum Lesen“, kein Stift, keine Termin-Knöpfe; Kachel/Filter „Abgeschlossen“ zählt 1
+    - [ ] Informationsgespräch öffnen → Inhalt sichtbar, Felder gesperrt, kein „Speichern“, kein Hochladen/Löschen; Download geht
+    - [ ] KFZA öffnen → Auswertung nur lesend, keine Knöpfe
+    - [ ] Ganz unten „Fall wieder öffnen …“ → Rückfrage bestätigen → Status „Aktiv“, wieder bearbeitbar
+12. **Testfall löschen** (seit jfreiheit/fallakte_frontend#26 über die Oberfläche)
     - [ ] Testfall öffnen → ganz unten „Fall löschen …“ → Abfrage nennt den Namen und die mitgelöschten Daten → „Abbrechen“ → Fall bleibt
     - [ ] Erneut „Fall löschen …“ → „Endgültig löschen“ → Fallakte schließt sich, Fallübersicht wieder leer,
       Kacheln und Status-Filter zeigen 0 (jfreiheit/fallakte_frontend#24)
@@ -55,12 +61,12 @@ größeren Änderungen an der API.
 
 ## Admin
 
-12. **Aufräumen**
+13. **Aufräumen**
     - [ ] Als Admin `test.regression` löschen → verschwindet aus der Liste
 
 ## Mobil
 
-13. - [ ] Smartphone-Ansicht (oder schmales Browserfenster): Anmelden, Fall öffnen, Formular öffnen
+14. - [ ] Smartphone-Ansicht (oder schmales Browserfenster): Anmelden, Fall öffnen, Formular öffnen
 
 ## Bekannte Fehler im Frontend (nicht Teil der Prüfung)
 
