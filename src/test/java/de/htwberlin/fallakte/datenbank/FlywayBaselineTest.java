@@ -36,8 +36,8 @@ class FlywayBaselineTest {
     @Container
     static final PostgreSQLContainer PG = new PostgreSQLContainer("postgres:17");
 
-    /** Prisma-Migrationen des Express-Backends im Repo (Maven läuft im Ordner spring/). */
-    static final Path PRISMA_MIGRATIONEN = Path.of("..", "prisma", "migrations");
+    /** Frühere Prisma-Migrationen des Express-Backends, als Testdaten im Repo (Maven läuft im Projektordner). */
+    static final Path PRISMA_MIGRATIONEN = Path.of("src", "test", "resources", "prisma-migrationen");
 
     @BeforeAll
     static void datenbankenAnlegen() throws Exception {

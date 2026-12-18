@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Demo-Daten für die lokale Entwicklung – dieselben wie {@code prisma/seed.ts} des Express-Backends.
+ * Demo-Daten für die lokale Entwicklung – dieselben wie früher {@code prisma/seed.ts} des Express-Backends (bis #75 im Repo).
  *
  * <p>Nur im Profil {@code dev} und nur bei leerer Benutzertabelle: legt {@code admin}, {@code maria.koch} und
  * {@code stefan.berger} an sowie 8 Fälle (die ersten 4 für Maria, die letzten 4 für Stefan). Die Passwörter kommen
@@ -34,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class DemoDaten implements SmartInitializingSingleton {
 
     private static final Logger LOG = LoggerFactory.getLogger(DemoDaten.class);
-    /** Mindestlänge der Startpasswörter (wie {@code seed.ts}). */
+    /** Mindestlänge der Startpasswörter (wie früher {@code seed.ts}). */
     static final int MIN_LAENGE = 12;
 
     /** Ein Demo-Fall; {@code fuer} ist der Anmeldename des Fallmanagers. */
@@ -42,7 +42,7 @@ public class DemoDaten implements SmartInitializingSingleton {
             String letzteAktivitaet, String abteilung, String firma, String sektor) {
     }
 
-    /** Die 8 Fälle aus {@code seed.ts}, in derselben Reihenfolge (IDs aufsteigend wie dort). */
+    /** Die 8 Fälle aus dem früheren {@code seed.ts}, in derselben Reihenfolge (IDs aufsteigend wie dort). */
     static final List<DemoFall> FAELLE = List.of(
             new DemoFall("maria.koch", "Anna", "Becker", BemStatus.aktiv, "12.03.2024", "gestern", "Vertrieb", "Musterbetrieb GmbH", "energie"),
             new DemoFall("maria.koch", "Thomas", "Weber", BemStatus.offen, "04.01.2024", "vor 3 Tagen", "Lager", "Grünanlagen Nord", "gala"),

@@ -1,7 +1,14 @@
-node_modules/
-dist/
+# Lokale Konfiguration mit Geheimnissen
 .env
+
+# Hochgeladene Dokumente (lokal)
 uploads/
 
-# Spring-Boot-Backend (Maven)
-spring/target/
+# Maven
+target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
