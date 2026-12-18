@@ -38,3 +38,8 @@ Maßnahmen werden im BEM meist erst im Gespräch über die Ergebnisse vereinbart
   - Lokal geprüft am 2026-12-18.
   - Ein solcher JAR würde allerdings Entwürfe als Auswertungen auflisten. Vor einem längeren Rückweg also Entwürfe löschen: `DELETE FROM kfza_assessments WHERE status = 'entwurf'`.
 - **Kein Verlauf:** Änderungen an Maßnahmen haben keinen Verlauf; es gilt der letzte Stand.
+- **Nachtrag 2026-12-18, Deploy:**
+  - Der erste Deploy scheiterte, weil `kfza_assessments` noch der alten Rolle `fallakte` gehörte. Nur der Eigentümer darf `ALTER TABLE` ausführen.
+  - Der automatische Rückfall und das Zurückrollen durch PostgreSQL griffen, Daten gingen nicht verloren.
+  - Nachdem der Eigentümer auf `gaw_user` korrigiert war, lief V2 um 16:36:54 durch.
+  - Prüfung und Korrektur: [wartung.md](../betrieb/wartung.md#datenbank-eigentümer-der-objekte).

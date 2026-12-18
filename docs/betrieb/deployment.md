@@ -77,6 +77,7 @@ einen manuellen Rollback.
 | Symptom | Prüfen |
 |---|---|
 | Health-Check fehlgeschlagen | `journalctl -u fallakte-api -n 100` (Spring-Start inkl. Flyway; häufig: `JWT_SECRET` zu kurz, Datenbank nicht erreichbar) |
+| „Migration of schema … failed! Changes successfully rolled back.“ | Die Datenbank ist unverändert, der Deploy ist zurückgefallen. Oft gehört ein Objekt nicht `gaw_user`: [wartung.md, Eigentümer](./wartung.md#datenbank-eigentümer-der-objekte) prüfen, korrigieren und den Deploy-Job neu starten (`gh run rerun <id> --failed`). |
 | Zurück zu Express | [umstellung-spring.md, Abschnitt 4](./umstellung-spring.md#4-rückweg-zu-express-falls-später-ein-fehler-auffällt) |
 | „Apache liefert nicht die neue index.html aus“ | `grep -R DocumentRoot /etc/apache2/sites-enabled/`, `systemctl status apache2` |
 | Job wartet auf Runner | `systemctl status 'actions.runner.*'` |

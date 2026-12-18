@@ -48,6 +48,31 @@ rm -f /root/verwaiste-uploads.txt
 Gelöschte Dokumente sind danach noch bis zu 7 Tage in den Upload-Sicherungen (`/var/backups/fallakte/uploads_*.tgz`)
 und in der VM-Sicherung der HTW enthalten; dann sind sie verschwunden.
 
+## Datenbank: Eigentümer der Objekte
+
+Flyway-Migrationen laufen beim Start des Backends als `gaw_user`. `ALTER TABLE` und `ALTER TYPE` darf in PostgreSQL nur
+der **Eigentümer** des Objekts ausführen. Deshalb müssen alle Tabellen, Sequenzen und Typen im Schema `public`
+`gaw_user` gehören. Lese- und Schreibrechte allein genügen nicht.
+
+**Zur Vorgeschichte:** Bis 2026-12-18 gehörten `kfza_assessments`, `form_documents`, `_prisma_migrations` und der Typ
+`BemStatus` noch der alten Rolle `fallakte`. Die erste Migration nach der Umstellung, V2 aus #83, scheiterte daran. Der
+Deploy fiel automatisch zurück, PostgreSQL rollte V2 vollständig zurück, und es gingen keine Daten verloren. Danach wurde
+der Eigentümer korrigiert.
+
+Prüfen, als root. Beide Abfragen müssen **leer** sein:
+
+```bash
+runuser -u postgres -- psql -d gaw -c "select c.relname, c.relkind, r.rolname from pg_class c join pg_roles r on r.oid=c.relowner join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and r.rolname<>'gaw_user' order by 2,1"
+runuser -u postgres -- psql -d gaw -c "select t.typname, r.rolname from pg_type t join pg_roles r on r.oid=t.typowner join pg_namespace n on n.oid=t.typnamespace where n.nspname='public' and t.typtype in ('e','c','d') and t.typrelid = 0 and r.rolname<>'gaw_user'"
+```
+
+Korrigieren: Bei Tabellen genügt `ALTER TABLE public.<name> OWNER TO gaw_user;`, denn zugehörige ID-Sequenzen und
+Indizes wechseln automatisch mit. Bei Typen heißt es `ALTER TYPE public."<Name>" OWNER TO gaw_user;`.
+
+**Wann prüfen?** Nach jeder Wiederherstellung aus einer Sicherung, die vor dem 2026-12-18, 16:37 entstand. Diese Dumps
+enthalten noch die alten Eigentümer, und `pg_restore` übernimmt sie. Außerdem, wenn ein Deploy mit „Migration of schema …
+failed“ im Journal zurückfällt.
+
 ## Runner
 
 - Status auf GitHub: *Repo → Settings → Actions → Runners* (beide müssen „Idle“ oder „Active“ sein).
@@ -135,7 +160,8 @@ tar xzf "$U" -C /opt/fallakte/shared && ls -ln /opt/fallakte/shared             
 systemctl start fallakte-api && sleep 3 && curl -fsS http://localhost:3000/api/health  # 6. starten + prüfen
 ```
 
-Danach in der App anmelden und Stichproben machen. Erst wenn alles passt (einige Tage später), aufräumen:
+Danach die [Eigentümer der Datenbankobjekte](#datenbank-eigentümer-der-objekte) prüfen. Ältere Dumps enthalten noch
+die Rolle `fallakte`. Dann in der App anmelden und Stichproben machen. Erst wenn alles passt (einige Tage später), aufräumen:
 `runuser -u postgres -- dropdb gaw_alt_…` und `rm -rf /opt/fallakte/shared/uploads.gaw_alt_…`.
 **Zurück zum alten Stand:** API stoppen, `gaw` löschen, `gaw_alt_…` wieder in `gaw` umbenennen, Uploads-Ordner zurücktauschen.
 
