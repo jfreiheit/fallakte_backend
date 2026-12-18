@@ -22,7 +22,31 @@ Die Platte ist klein (9,8 GB). Größte Verbraucher und was man tun kann:
 | `/opt/fallakte/backend/releases` | ~280 MB je Release, 3 werden behalten | automatisch; manuell: alte Ordner löschen, **nie** den, auf den `current` zeigt |
 | `/opt/fallakte/frontend/releases` | wenige MB | automatisch |
 | `/opt/actions-runner` | ~1 GB | alte Runner-Versionen nach Selbst-Update entfernt der Runner selbst |
-| `/opt/fallakte/shared/uploads` | Nutzdaten | **nie löschen** – gehört ins Backup |
+| `/opt/fallakte/shared/uploads` | Nutzdaten | **nie pauschal löschen** – gehört ins Backup; nur verwaiste Ordner entfernen (siehe unten) |
+
+### Verwaiste Upload-Ordner
+
+Jeder Fall hat seine Dokumente in `/opt/fallakte/shared/uploads/<Fall-ID>/`. Seit #79 löscht die Anwendung den Ordner
+mit dem Fall. Bleibt doch einer zurück, z. B. aus der Zeit davor oder weil das Löschen scheiterte (Warnung
+„Upload-Ordner von Fall … konnte nicht vollständig gelöscht werden“ im Journal), wird er so gefunden und entfernt.
+
+1. Nur anzeigen (ändert nichts), als root:
+
+```bash
+U=/opt/fallakte/shared/uploads
+IDS=$(runuser -u postgres -- psql -d gaw -tAc 'select id from cases')
+for d in "$U"/*/; do n=$(basename "$d"); echo "$IDS" | grep -qx "$n" || echo "$n $(find "$d" -type f | wc -l) Dateien"; done | tee /root/verwaiste-uploads.txt
+```
+
+2. Liste prüfen, dann genau diese Ordner löschen (nur rein numerische Namen):
+
+```bash
+while read -r n rest; do case "$n" in ''|*[!0-9]*) echo "übersprungen: $n";; *) rm -rf -- "/opt/fallakte/shared/uploads/$n" && echo "gelöscht: $n";; esac; done < /root/verwaiste-uploads.txt
+rm -f /root/verwaiste-uploads.txt
+```
+
+Gelöschte Dokumente sind danach noch bis zu 7 Tage in den Upload-Sicherungen (`/var/backups/fallakte/uploads_*.tgz`)
+und in der VM-Sicherung der HTW enthalten; dann sind sie verschwunden.
 
 ## Runner
 

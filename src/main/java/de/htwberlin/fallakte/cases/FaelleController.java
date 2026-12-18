@@ -1,6 +1,7 @@
 package de.htwberlin.fallakte.cases;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import de.htwberlin.fallakte.attachments.UploadAblage;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.common.ApiFehler;
 import de.htwberlin.fallakte.common.JsWerte;
@@ -20,6 +21,8 @@ import java.util.function.Consumer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -54,6 +57,7 @@ public class FaelleController {
     private final KfzaAssessmentRepository kfza;
     private final FallZugriff zugriff;
     private final Clock clock;
+    private final UploadAblage ablage;
 
     /**
      * @param cases Fälle
@@ -61,14 +65,16 @@ public class FaelleController {
      * @param kfza KFZA-Auswertungen
      * @param zugriff Prüfung der Fallzugehörigkeit
      * @param clock Uhr (für das Standarddatum)
+     * @param ablage Upload-Verzeichnis (Dateien des Falls beim Löschen)
      */
     public FaelleController(BemCaseRepository cases, FormDocumentRepository dokumente, KfzaAssessmentRepository kfza,
-            FallZugriff zugriff, Clock clock) {
+            FallZugriff zugriff, Clock clock, UploadAblage ablage) {
         this.cases = cases;
         this.dokumente = dokumente;
         this.kfza = kfza;
         this.zugriff = zugriff;
         this.clock = clock;
+        this.ablage = ablage;
     }
 
     /**
@@ -179,7 +185,8 @@ public class FaelleController {
 
     /**
      * Löscht einen eigenen Fall samt Formularen, KFZA-Auswertungen, Anhängen und Terminen (Kaskade in der
-     * Datenbank).
+     * Datenbank) und danach den Ordner mit seinen hochgeladenen Dateien (#79) – erst, wenn das Löschen in der
+     * Datenbank feststeht. Scheitert das Dateisystem, ist der Fall trotzdem gelöscht (Warnung im Log).
      *
      * @param angemeldet Fallmanager
      * @param id Fall-ID
@@ -190,6 +197,12 @@ public class FaelleController {
     @Transactional
     public ResponseEntity<Void> loeschen(TokenInhalt angemeldet, @PathVariable int id) {
         cases.delete(zugriff.eigenerFall(id, angemeldet));
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                ablage.ordnerLoeschen(id);
+            }
+        });
         return ResponseEntity.noContent().build();
     }
 
