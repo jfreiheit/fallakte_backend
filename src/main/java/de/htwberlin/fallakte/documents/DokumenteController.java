@@ -61,7 +61,7 @@ public class DokumenteController {
      * @param caseId Fall-ID
      * @param body {@code {"type": "…", "payload": {…}}}; ohne {@code payload} wird {@code {}} gespeichert
      * @return das gespeicherte Formular (201)
-     * @throws ApiFehler 400 ohne {@code type} (wird <b>vor</b> dem Fall geprüft), 404 bei fremdem Fall
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 400 ohne {@code type} (wird <b>vor</b> dem Fall geprüft), 404 bei fremdem Fall
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -71,7 +71,7 @@ public class DokumenteController {
         if (JsWerte.falsy(JsWerte.feld(body, "type"))) {
             throw new ApiFehler(HttpStatus.BAD_REQUEST, TYP_FEHLT);
         }
-        BemCase fall = zugriff.eigenerFall(caseId, angemeldet);
+        BemCase fall = zugriff.bearbeitbarerFall(caseId, angemeldet);
         var d = dokumente.saveAndFlush(new FormDocument(caseId, JsWerte.text(body, "type"),
                 JsWerte.jsonOder(body, "payload", "{}")));
         fall.aktivitaetVermerken();

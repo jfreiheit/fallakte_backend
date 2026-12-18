@@ -80,7 +80,7 @@ public class KfzaController {
      * @param caseId Fall-ID
      * @param body {@code {"answers": {…}, "sektor", "customBelastungen", "massnahmen", "criticalCount", "totalQuestions"}}
      * @return die gespeicherte Auswertung (201)
-     * @throws ApiFehler 400, wenn {@code answers} kein Objekt/Array ist (wird <b>vor</b> dem Fall geprüft) oder die
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 400, wenn {@code answers} kein Objekt/Array ist (wird <b>vor</b> dem Fall geprüft) oder die
      *         Maßnahmen ungültig sind, 404 bei fremdem Fall
      */
     @PostMapping
@@ -94,7 +94,7 @@ public class KfzaController {
             throw new ApiFehler(HttpStatus.BAD_REQUEST, ANTWORTEN_FEHLEN);
         }
         String massnahmen = massnahmen(body, false);
-        BemCase fall = zugriff.eigenerFall(caseId, angemeldet);
+        BemCase fall = zugriff.bearbeitbarerFall(caseId, angemeldet);
         em.lock(fall, LockModeType.PESSIMISTIC_WRITE);
         var k = new KfzaAssessment(caseId,
                 JsWerte.textOder(body, "sektor", ""),
@@ -133,13 +133,13 @@ public class KfzaController {
      * @param caseId Fall-ID
      * @param body wie bei {@link #speichern}, {@code answers} ist optional
      * @return der Entwurf
-     * @throws ApiFehler 404 bei fremdem Fall, 400 bei falschen Typen oder ungültigen Maßnahmen
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall, 400 bei falschen Typen oder ungültigen Maßnahmen
      */
     @PutMapping("/entwurf")
     @Transactional
     public Kfza entwurfSpeichern(TokenInhalt angemeldet, @PathVariable int caseId,
             @RequestBody(required = false) JsonNode body) {
-        BemCase fall = zugriff.eigenerFall(caseId, angemeldet);
+        BemCase fall = zugriff.bearbeitbarerFall(caseId, angemeldet);
         JsonNode antworten = JsWerte.feld(body, "answers");
         if (JsWerte.gesetzt(antworten) && !(antworten.isObject() || antworten.isArray())) {
             throw new ApiFehler(HttpStatus.BAD_REQUEST, "Ungültige Anfrage.");
@@ -163,13 +163,13 @@ public class KfzaController {
      *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
-     * @throws ApiFehler 404 bei fremdem Fall
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall
      */
     @DeleteMapping("/entwurf")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void entwurfVerwerfen(TokenInhalt angemeldet, @PathVariable int caseId) {
-        zugriff.eigenerFall(caseId, angemeldet);
+        zugriff.bearbeitbarerFall(caseId, angemeldet);
         kfza.findFirstByCaseIdAndStatus(caseId, KfzaAssessment.ENTWURF).ifPresent(kfza::delete);
     }
 
@@ -182,13 +182,13 @@ public class KfzaController {
      * @param id ID der Auswertung
      * @param body {@code {"massnahmen": {"F3": {"vereinbart": true, "titel": "…"}}}}
      * @return die geänderte Auswertung
-     * @throws ApiFehler 404 bei fremdem Fall oder unbekannter Auswertung (auch Entwurf), 400 bei ungültigen Maßnahmen
+     * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall oder unbekannter Auswertung (auch Entwurf), 400 bei ungültigen Maßnahmen
      */
     @PatchMapping("/{id}/massnahmen")
     @Transactional
     public Kfza massnahmenAendern(TokenInhalt angemeldet, @PathVariable int caseId, @PathVariable int id,
             @RequestBody(required = false) JsonNode body) {
-        BemCase fall = zugriff.eigenerFall(caseId, angemeldet);
+        BemCase fall = zugriff.bearbeitbarerFall(caseId, angemeldet);
         String massnahmen = massnahmen(body, true);
         var k = kfza.findByIdAndCaseIdAndStatus(id, caseId, KfzaAssessment.ABGESCHLOSSEN)
                 .orElseThrow(() -> new ApiFehler(HttpStatus.NOT_FOUND, AUSWERTUNG_NICHT_GEFUNDEN));

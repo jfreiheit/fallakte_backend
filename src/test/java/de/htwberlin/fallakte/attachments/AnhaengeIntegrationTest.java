@@ -191,6 +191,21 @@ class AnhaengeIntegrationTest extends HttpTestBasis {
         assertThat(dateienDesFalls()).hasSize(1);
     }
 
+    /** #88: Ein abgeschlossener Fall nimmt keine Datei an und gibt keine her; Herunterladen geht weiter. */
+    @Test
+    void abgeschlossenerFallIstNurLesbar() throws Exception {
+        int id = JSON.readTree(upload(fm, "info", "a.pdf", "application/pdf", PDF).body()).get("id").asInt();
+        anfrage("PATCH", "/api/cases/" + fall, fm, Map.of("status", "abgeschlossen"));
+        String meldung = "Der Fall ist abgeschlossen und kann nur gelesen werden.";
+
+        HttpResponse<byte[]> r = upload(fm, "info", "b.pdf", "application/pdf", PDF);
+        assertThat(r.statusCode()).isEqualTo(409);
+        fehler(anfrage("DELETE", pfad + "/" + id, fm, null), 409, meldung);
+        assertThat(dateienDesFalls()).as("keine neue Datei, keine gelöscht").hasSize(1);
+        assertThat(anhaenge.findAll().stream().filter(a -> a.getCaseId() == fall)).hasSize(1);
+        assertThat(roh("GET", pfad + "/" + id + "/download", fm, null, null).statusCode()).isEqualTo(200);
+    }
+
     private List<Path> dateienDesFalls() throws Exception {
         Path ordner = ablage.wurzel().resolve(String.valueOf(fall));
         if (!Files.isDirectory(ordner)) {

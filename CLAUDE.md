@@ -50,3 +50,4 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 - `FormDocument.payload`, `KfzaAssessment.answers` / `customBelastungen` / `massnahmen` sind **JSON**-Spalten; `Case.interessenvertretung` ist `text[]`.
 - `KfzaAssessment.status`: `entwurf` (höchstens einer je Fall, automatisch gespeichert) oder `abgeschlossen` (unveränderlich bis auf `massnahmen`), siehe ADR 0007.
 - Jeder Fall gehört einem Fallmanager (`Case.userId`); alle Routen unter `/cases/:caseId/...` prüfen die Zugehörigkeit (fremde Fälle → 404).
+- Ein **abgeschlossener** Fall ist nur lesbar: Schreibende Routen nutzen `FallZugriff.bearbeitbarerFall` (409), `PATCH` nur `status` (ADR 0008).

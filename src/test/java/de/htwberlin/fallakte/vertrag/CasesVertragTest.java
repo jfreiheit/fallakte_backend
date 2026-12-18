@@ -132,14 +132,14 @@ class CasesVertragTest {
         long id = vorher.get("id").asLong();
         Thread.sleep(5);
         var f = patch("/api/cases/" + id, maria, map(
-                Map.entry("vorname", "Neu"), Map.entry("status", "abgeschlossen"),
+                Map.entry("vorname", "Neu"), Map.entry("status", "ausstehend"),
                 Map.entry("interessenvertretung", List.of("gleichstellung")),
                 Map.entry("userId", 999999), Map.entry("letzteAktivitaet", "nie"), Map.entry("id", 1))).ok(200);
         istFall(f);
         assertThat(f.get("id").asLong()).isEqualTo(id);
         assertThat(f.get("vorname").asString()).isEqualTo("Neu");
         assertThat(f.get("nachname").asString()).isEqualTo("Fall");
-        assertThat(f.get("status").asString()).isEqualTo("abgeschlossen");
+        assertThat(f.get("status").asString()).isEqualTo("ausstehend");
         assertThat(f.get("interessenvertretung")).isEqualTo(JSON.readTree("[\"gleichstellung\"]"));
         assertThat(f.get("userId").asLong()).isEqualTo(mariaId);
         assertThat(f.get("letzteAktivitaet").asString()).as("nicht per PATCH änderbar").isEqualTo("gestern");

@@ -149,6 +149,10 @@ public class FaelleController {
         return Fall.von(cases.saveAndFlush(f));
     }
 
+    /** Per PATCH änderbare Felder außer {@code status}; bei abgeschlossenem Fall gesperrt (#88). */
+    private static final List<String> PROFILFELDER = List.of("vorname", "nachname", "berechtigtSeit", "abteilung",
+            "firma", "sektor", "email", "interessenvertretung");
+
     /**
      * Ändert einen eigenen Fall. Nur diese Felder sind änderbar: {@code vorname, nachname, status, berechtigtSeit,
      * abteilung, firma, sektor, email, interessenvertretung}; alles andere im Body wird ignoriert.
@@ -157,12 +161,17 @@ public class FaelleController {
      * @param id Fall-ID
      * @param body zu ändernde Felder
      * @return der geänderte Fall
-     * @throws ApiFehler 404 bei fremdem oder unbekanntem Fall (vor jeder Prüfung des Bodys), 400 bei ungültigen Werten
+     * @throws ApiFehler 404 bei fremdem oder unbekanntem Fall (vor jeder Prüfung des Bodys), 409 bei abgeschlossenem
+     *     Fall, wenn außer {@code status} weitere Felder geändert werden sollen, 400 bei ungültigen Werten
      */
     @PatchMapping("/{id}")
     @Transactional
     public Fall aendern(TokenInhalt angemeldet, @PathVariable int id, @RequestBody(required = false) JsonNode body) {
         BemCase f = zugriff.eigenerFall(id, angemeldet);
+        if (PROFILFELDER.stream().anyMatch(feld -> JsWerte.vorhanden(JsWerte.feld(body, feld)))) {
+            // Abgeschlossen: nur noch der Status ist änderbar, also Wiedereröffnen (#88, ADR 0008)
+            FallZugriff.nichtAbgeschlossen(f);
+        }
         JsonNode status = JsWerte.feld(body, "status");
         BemStatus s = JsWerte.vorhanden(status) ? status(status) : null;
         JsonNode ivFeld = JsWerte.feld(body, "interessenvertretung");
