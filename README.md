@@ -74,7 +74,9 @@ Basis-URL: `http://localhost:3000/api` – alle Pfade außer `/health` und `/aut
 | GET / POST | `/cases` | Fälle auflisten / anlegen |
 | GET / PATCH / DELETE | `/cases/:id` | Fall lesen / ändern / löschen |
 | GET / POST | `/cases/:caseId/documents` | Formulare eines Falls lesen / speichern |
-| GET / POST | `/cases/:caseId/kfza` | KFZA-Auswertungen lesen / speichern |
+| GET / POST | `/cases/:caseId/kfza` | Abgeschlossene KFZA-Auswertungen lesen / speichern (Speichern schließt den Entwurf ab) |
+| GET / PUT / DELETE | `/cases/:caseId/kfza/entwurf` | KFZA-Entwurf lesen (204 ohne Entwurf) / automatisch speichern / verwerfen |
+| PATCH | `/cases/:caseId/kfza/:id/massnahmen` | Vereinbarte Maßnahmen einer Auswertung nachtragen |
 | GET / POST | `/cases/:caseId/attachments` | Hochgeladene Dateien auflisten / hochladen |
 | GET | `/cases/:caseId/attachments/:id/download` | Datei herunterladen |
 | DELETE | `/cases/:caseId/attachments/:id` | Datei löschen |

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
@@ -24,10 +25,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  *
  * <ul>
  *   <li>Eine Datenbank wie in Produktion – erzeugt mit den <em>originalen Prisma-Migrationen</em> und mit Daten –
- *       wird von Flyway per Baseline übernommen: V1 läuft dort nicht, die Daten bleiben unverändert, Hibernate
- *       akzeptiert das Schema.</li>
- *   <li>Eine leere Datenbank, die nur Flyway (V1) aufbaut, hat <em>exakt</em> dasselbe Schema wie die Prisma-Datenbank
- *       (Vergleich per {@code pg_dump --schema-only}).</li>
+ *       wird von Flyway per Baseline übernommen: V1 läuft dort nicht, die Daten bleiben unverändert, die späteren
+ *       Migrationen (ab V2, #83) laufen, Hibernate akzeptiert das Schema.</li>
+ *   <li>Eine leere Datenbank, die Flyway nur bis V1 aufbaut, hat <em>exakt</em> dasselbe Schema wie die
+ *       Prisma-Datenbank (Vergleich per {@code pg_dump --schema-only}). Die Referenz {@code prisma_referenz} wird von
+ *       keiner Anwendung angefasst.</li>
  * </ul>
  */
 @Testcontainers
@@ -43,9 +45,16 @@ class FlywayBaselineTest {
     static void datenbankenAnlegen() throws Exception {
         try (Connection c = verbindung("test")) {
             c.createStatement().execute("CREATE DATABASE wie_produktion");
+            c.createStatement().execute("CREATE DATABASE prisma_referenz");
             c.createStatement().execute("CREATE DATABASE nur_flyway");
         }
-        try (Connection c = verbindung("wie_produktion")) {
+        for (String db : List.of("wie_produktion", "prisma_referenz")) {
+            prismaDatenbank(db);
+        }
+    }
+
+    static void prismaDatenbank(String db) throws Exception {
+        try (Connection c = verbindung(db)) {
             // Prisma-Buchhaltungstabelle wie in Produktion (Inhalt für Flyway unerheblich)
             c.createStatement().execute("CREATE TABLE \"_prisma_migrations\" (id VARCHAR(36) PRIMARY KEY, migration_name VARCHAR(255) NOT NULL)");
             for (Path sql : prismaMigrationen()) {
@@ -58,6 +67,8 @@ class FlywayBaselineTest {
                     INSERT INTO cases (vorname, nachname, "berechtigtSeit", abteilung, "updatedAt", "userId", interessenvertretung)
                       VALUES ('Anna', 'Becker', '12.03.2024', 'Vertrieb', now(), 1, ARRAY['betriebsrat']);
                     INSERT INTO form_documents ("caseId", type, payload, "updatedAt") VALUES (1, 'info', '{"a":1}', now());
+                    INSERT INTO kfza_assessments ("caseId", sektor, answers, "customBelastungen", "criticalCount", "totalQuestions", "createdAt")
+                      VALUES (1, 'gala', '{"F1":4}', '[{"desc":"Lärm","value":4}]', 1, 26, '2026-11-02 10:00:00');
                     """);
         }
     }
@@ -73,18 +84,43 @@ class FlywayBaselineTest {
             while (rs.next()) {
                 eintraege.add(rs.getString(1) + "/" + rs.getString(2));
             }
-            assertThat(eintraege).as("nur Baseline, V1 wurde nicht ausgeführt").containsExactly("1/BASELINE");
+            assertThat(eintraege).as("Baseline statt V1, danach die späteren Migrationen")
+                    .containsExactly("1/BASELINE", "2/SQL");
+
+            // V2 (#83): bestehende Auswertungen sind abgeschlossen, ohne Maßnahmen, updatedAt = createdAt
+            var k = c.createStatement().executeQuery(
+                    "SELECT status, massnahmen::text, \"updatedAt\" = \"createdAt\" FROM kfza_assessments");
+            assertThat(k.next()).isTrue();
+            assertThat(k.getString(1)).isEqualTo("abgeschlossen");
+            assertThat(k.getString(2)).isEqualTo("{}");
+            assertThat(k.getBoolean(3)).isTrue();
         }
         assertThat(inhalt("wie_produktion")).as("Daten unverändert").isEqualTo(vorher);
     }
 
     @Test
-    void flywayErzeugtDasselbeSchemaWiePrisma() throws Exception {
-        starteAnwendungGegen("nur_flyway");
-        String prisma = schema("wie_produktion");
+    void flywayV1ErzeugtDasselbeSchemaWiePrisma() throws Exception {
+        Flyway.configure().dataSource(url("nur_flyway"), PG.getUsername(), PG.getPassword()).target("1").load().migrate();
+        String prisma = schema("prisma_referenz");
         assertThat(prisma).as("Vergleich ist nicht leer")
                 .contains("CREATE TABLE public.cases", "CREATE TYPE public.\"BemStatus\"", "cases_userId_fkey");
         assertThat(schema("nur_flyway")).isEqualTo(prisma);
+    }
+
+    @Test
+    void leereDatenbankWirdVollstaendigAufgebaut() throws Exception {
+        try (Connection c = verbindung("test")) {
+            c.createStatement().execute("CREATE DATABASE leer");
+        }
+        starteAnwendungGegen("leer");
+        try (Connection c = verbindung("leer")) {
+            var rs = c.createStatement().executeQuery("SELECT version FROM flyway_schema_history ORDER BY installed_rank");
+            var versionen = new ArrayList<String>();
+            while (rs.next()) {
+                versionen.add(rs.getString(1));
+            }
+            assertThat(versionen).containsExactly("1", "2");
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -121,7 +157,11 @@ class FlywayBaselineTest {
         var out = new StringBuilder();
         try (Connection c = verbindung(db)) {
             for (String t : List.of("users", "cases", "form_documents", "kfza_assessments", "attachments", "termine")) {
-                var rs = c.createStatement().executeQuery("SELECT x::text FROM \"" + t + "\" x ORDER BY 1");
+                // kfza_assessments nur mit den Spalten aus V1 – V2 ergänzt Spalten, ändert aber keine Daten
+                String zeile = t.equals("kfza_assessments")
+                        ? "(x.id, x.\"caseId\", x.sektor, x.answers, x.\"customBelastungen\", x.\"criticalCount\", x.\"totalQuestions\", x.\"createdAt\")::text"
+                        : "x::text";
+                var rs = c.createStatement().executeQuery("SELECT " + zeile + " FROM \"" + t + "\" x ORDER BY 1");
                 while (rs.next()) {
                     out.append(t).append(':').append(rs.getString(1)).append('\n');
                 }

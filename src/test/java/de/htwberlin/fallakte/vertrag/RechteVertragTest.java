@@ -66,6 +66,10 @@ class RechteVertragTest {
             new Route("POST", "/api/cases/{fall}/documents", Schutz.EIGENER_FALL, Map.of("type", "info")),
             new Route("GET", "/api/cases/{fall}/kfza", Schutz.EIGENER_FALL, null),
             new Route("POST", "/api/cases/{fall}/kfza", Schutz.EIGENER_FALL, Map.of("answers", Map.of("F1", 1))),
+            new Route("GET", "/api/cases/{fall}/kfza/entwurf", Schutz.EIGENER_FALL, null),
+            new Route("PUT", "/api/cases/{fall}/kfza/entwurf", Schutz.EIGENER_FALL, Map.of("answers", Map.of("F1", 1))),
+            new Route("DELETE", "/api/cases/{fall}/kfza/entwurf", Schutz.EIGENER_FALL, null),
+            new Route("PATCH", "/api/cases/{fall}/kfza/{id}/massnahmen", Schutz.EIGENER_FALL, Map.of("massnahmen", Map.of())),
             new Route("GET", "/api/cases/{fall}/attachments", Schutz.EIGENER_FALL, null),
             new Route("POST", "/api/cases/{fall}/attachments", Schutz.EIGENER_FALL, null),
             new Route("GET", "/api/cases/{fall}/attachments/{id}/download", Schutz.EIGENER_FALL, null),
@@ -105,10 +109,10 @@ class RechteVertragTest {
         return ROUTEN.stream().filter(r -> r.schutz() == Schutz.EIGENER_FALL);
     }
 
-    /** 1 Health + 2 Auth + 3 Benutzer + 5 Fälle + 2 Formulare + 2 KFZA + 4 Anhänge + 4 Termine (vgl. README). */
+    /** 1 Health + 2 Auth + 3 Benutzer + 5 Fälle + 2 Formulare + 6 KFZA + 4 Anhänge + 4 Termine (vgl. README). */
     @Test
     void alleRoutenSindEingetragen() {
-        assertThat(ROUTEN).hasSize(23).doesNotHaveDuplicates();
+        assertThat(ROUTEN).hasSize(27).doesNotHaveDuplicates();
     }
 
     @ParameterizedTest(name = "{0}")

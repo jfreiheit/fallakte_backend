@@ -10,6 +10,20 @@ Datenbank ein und vergleicht deren Schema mit einer Datenbank, die nur Flyway an
 Außerdem prüft er, dass eine Datenbank im Zustand der Produktion per Baseline übernommen wird, ohne dass sich Daten ändern.
 Die Prisma-Migrationen sind nur noch Testdaten und dürfen nicht geändert werden.
 
+Der Schemavergleich gilt nur für `V1` (Flyway mit `target = 1` gegen die unberührte Referenz `prisma_referenz`). Spätere
+Migrationen (ab `V2`, #83) prüft der Test, indem er sie auf der Datenbank im Zustand der Produktion laufen lässt; eine leere
+Datenbank wird vollständig aufgebaut. **Neue Migration:** nur additiv, damit der automatische Rückfall des Deploys auf das
+vorige JAR funktioniert (Flyway warnt dann nur), und im Test die erwartete Versionsliste ergänzen.
+
+## KFZA: Entwurf und Maßnahmen (#83)
+
+Je Fall gibt es höchstens einen **Entwurf** (`status = 'entwurf'`, Teil-Unique-Index), den das Frontend automatisch per
+`PUT /kfza/entwurf` speichert. `PUT` sperrt den Fall (`SELECT … FOR UPDATE`), damit gleichzeitige Anfragen keinen zweiten
+Entwurf anlegen. `POST /kfza` legt eine **abgeschlossene** Auswertung an und löscht den Entwurf. Nur abgeschlossene
+erscheinen in `GET /kfza` und in `kfzaAssessments`. An ihnen lässt sich nur `massnahmen` ändern
+(`PATCH /kfza/{id}/massnahmen`). Der Entwurf ändert die letzte Aktivität des Falls nicht. Hintergrund:
+[ADR 0007](./adr/0007-kfza-entwurf-und-massnahmen.md).
+
 ## Fall löschen
 
 `DELETE /api/cases/:id` löscht den Fall samt Formularen, KFZA-Auswertungen, Anhängen und Terminen per Kaskade in der
@@ -41,12 +55,12 @@ Rolle und Token sind dann schon geprüft.
 
 ## API-Vertragstests (`src/test/java/.../vertrag`, #27)
 
-115 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
+136 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
 Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind der verbindliche Vertrag:
 entstanden gegen das frühere Express-Backend (Ist-Stand), dann unverändert gegen Spring erfüllt. Seit dem Entfernen von
 Express (#75) sind sie die Regressionstests der API, auf die sich das Frontend verlässt.
 
-`RechteVertragTest` enthält die **vollständige Liste aller 23 Routen** und prüft für jede: ohne Token 401, falsche Rolle
+`RechteVertragTest` enthält die **vollständige Liste aller 27 Routen** und prüft für jede: ohne Token 401, falsche Rolle
 403, fremder und unbekannter Fall 404. Neue Route → dort eintragen (die Anzahl wird mitgeprüft). Die übrigen Klassen
 prüfen je Bereich Inhalte und 400er.
 
@@ -78,6 +92,7 @@ Integrationstests mit dieser Datenbank statt mit ihrem Testcontainer.
 | Interessenvertretung | Fehlertext listet das ganze Array kommagetrennt: `Ungültige Interessenvertretung: betriebsrat,foo` |
 | `GET /cases/:id` | enthält zusätzlich `documents` und `kfzaAssessments` (nicht Anhänge/Termine) |
 | Formulare / KFZA | Pflichtfeld wird **vor** der Fallzugehörigkeit geprüft (400 vor 404); Speichern setzt `letzteAktivitaet` = `gerade eben` |
+| KFZA seit #83 | Antworten zusätzlich mit `massnahmen` (Standard `{}`) und `updatedAt`. Entwurf: `GET` 200/204, `PUT` 200 (auch unvollständig, ändert die Aktivität nicht), `DELETE` immer 204. `PATCH …/massnahmen` nur für abgeschlossene Auswertungen des Falls, sonst 404 `KFZA-Auswertung nicht gefunden.`. Bei den neuen Routen wird der Fall **vor** den Feldern geprüft; ungültige Maßnahmen → 400 `Ungültige Maßnahmen.` |
 | Termine | Fallzugehörigkeit wird **vor** den Feldern geprüft; fehlender Schritt → `Ungültiger Schritt: undefined`; Datum wird wie JavaScript `new Date()` gelesen (`2026-12-10` = Mitternacht UTC) |
 | Sortierung | Fälle `id` ↑, Formulare `updatedAt` ↓, KFZA `createdAt` ↓, Anhänge `uploadedAt` ↓, Termine `datum` ↑ |
 | Anhänge | nur PDF/DOC/DOCX (geprüft wird der angegebene MIME-Typ, nicht der Inhalt), Grenze **unter** 20 MiB (genau 20 MiB → 400, Spring: `max-file-size=20971519B`); Antwort ohne `storedName`; Download mit `Content-Disposition: attachment; filename*=UTF-8''<encodeURIComponent>` (Spring: `JsWerte.encodeURIComponent`, nicht `URLEncoder`); Prüfreihenfolge Fall → Größe → Typ → `file` → Schritt |
