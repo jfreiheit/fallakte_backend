@@ -11,8 +11,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,10 +24,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * aus {@code SEED_ADMIN_PASSWORD} und {@code SEED_FALLMANAGER_PASSWORD}; fehlt eine oder ist sie kürzer als
  * 12 Zeichen, startet die Anwendung im Profil {@code dev} nicht – auch bei befüllter Datenbank, damit der Fehler
  * sofort auffällt.
+ *
+ * <p>Läuft beim Start nach Flyway, aber <b>bevor</b> der Server Anfragen annimmt ({@link SmartInitializingSingleton}).
+ * Ein {@code ApplicationRunner} liefe erst danach – dann könnten Health-Check und erste Anmeldungen vor dem Ende der
+ * Befüllung kommen.
  */
 @Component
 @Profile("dev")
-public class DemoDaten implements ApplicationRunner {
+public class DemoDaten implements SmartInitializingSingleton {
 
     private static final Logger LOG = LoggerFactory.getLogger(DemoDaten.class);
     /** Mindestlänge der Startpasswörter (wie {@code seed.ts}). */
@@ -79,7 +82,7 @@ public class DemoDaten implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         befuellen();
     }
 

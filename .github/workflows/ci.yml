@@ -74,7 +74,8 @@ jobs:
           java-version: 25
           cache: maven
       - name: API-Vertragstests gegen Express (#27)
-        # Dieselbe Suite läuft später gegen das Spring-Backend – sie ist der verbindliche API-Vertrag (ADR 0003)
+        # Dieselbe Suite läuft im Job „Spring Boot – Build und Tests“ gegen Spring – sie ist der verbindliche API-Vertrag (ADR 0003).
+        # Nur bis zur Umstellung (#28) bzw. zum Entfernen von Express (#75).
         run: |
           node dist/index.js > express.log 2>&1 & PID=$!
           curl -s --retry 20 --retry-delay 1 --retry-connrefused -f http://localhost:3000/api/health > /dev/null
@@ -97,10 +98,26 @@ jobs:
           retention-days: 7
 
   spring:
-    # Neues Spring-Boot-Backend (US-04, ADR 0003) – wird bis zur Umstellung (#28) nur gebaut und getestet, nicht ausgeliefert
+    # Neues Spring-Boot-Backend (US-04, ADR 0003) – wird bis zur Umstellung (#28) nur gebaut und getestet, nicht ausgeliefert.
+    # Bewusst unabhängig vom Express-Job: der fällt mit #75 weg, dieser Job bleibt.
     name: Spring Boot – Build und Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fallakte
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: fallakte_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fallakte" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Nur für die Wegwerf-Datenbank dieses CI-Laufs – keine echten Zugangsdaten. Bewusst NICHT als DATABASE_URL auf
+      # Job-Ebene: sonst nähmen die Integrationstests in „verify“ diese Datenbank statt ihrer Testcontainer.
+      CI_DATABASE_URL: postgresql://fallakte:ci-only-password@localhost:5432/fallakte_ci?schema=public
+      PORT: "3000"
     defaults:
       run:
         working-directory: spring
@@ -113,6 +130,25 @@ jobs:
           cache: maven
       - name: Build, Tests, JAR
         run: ./mvnw -B -ntp verify
+      - name: Zufällige Geheimnisse für diesen Lauf erzeugen
+        run: |
+          for v in JWT_SECRET SEED_ADMIN_PASSWORD SEED_FALLMANAGER_PASSWORD; do
+            val=$(openssl rand -base64 36 | tr -d '\n'); echo "::add-mask::$val"; echo "$v=$val" >> "$GITHUB_ENV"
+          done
+      - name: Profil dev ohne Passwort-Variable muss abbrechen
+        run: |
+          if DATABASE_URL="$CI_DATABASE_URL" SPRING_PROFILES_ACTIVE=dev SEED_ADMIN_PASSWORD= timeout 120 java -jar target/fallakte-backend.jar > ohne.log 2>&1; then
+            echo "Start lief ohne SEED_ADMIN_PASSWORD durch!"; exit 1
+          fi
+          grep -q "Umgebungsvariable SEED_ADMIN_PASSWORD fehlt" ohne.log || { tail -30 ohne.log; exit 1; }
+          echo "Abbruch ohne SEED_ADMIN_PASSWORD: OK"
+      - name: API-Vertragstests gegen Spring (#27) – Demo-Daten aus Profil dev
+        run: |
+          DATABASE_URL="$CI_DATABASE_URL" SPRING_PROFILES_ACTIVE=dev UPLOAD_DIR="$RUNNER_TEMP/uploads" java -jar target/fallakte-backend.jar > spring.log 2>&1 & PID=$!
+          curl -s --retry 60 --retry-delay 1 --retry-connrefused -f http://localhost:3000/api/health > /dev/null || { tail -50 spring.log; exit 1; }
+          grep -q "Demo-Daten angelegt" spring.log || { echo "Demo-Daten fehlen"; tail -50 spring.log; kill $PID; exit 1; }
+          ./mvnw -B -ntp test -Dtest='*VertragTest' -Dsurefire.failIfNoSpecifiedTests=false -Dcontract.baseUrl=http://localhost:3000 || { tail -50 spring.log; kill $PID; exit 1; }
+          kill $PID
 
   deploy:
     name: Deployment gaw

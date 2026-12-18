@@ -65,9 +65,14 @@ Rolle und Token sind dann schon geprüft.
 
 ## API-Vertragstests (`src/test/java/.../vertrag`, #27)
 
-43 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
+115 Tests beschreiben das Verhalten der API **von außen über HTTP** – Pfade, JSON-Felder (exakt), Status-Codes,
 Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind der verbindliche Vertrag:
-zuerst gegen Express (Ist-Stand), später unverändert gegen Spring.
+zuerst gegen Express (Ist-Stand), dann unverändert gegen Spring. Nach dem Entfernen von Express (#75) bleiben sie die
+Regressionstests der API, auf die sich das Frontend verlässt.
+
+`RechteVertragTest` enthält die **vollständige Liste aller 23 Routen** und prüft für jede: ohne Token 401, falsche Rolle
+403, fremder und unbekannter Fall 404. Neue Route → dort eintragen (die Anzahl wird mitgeprüft). Die übrigen Klassen
+prüfen je Bereich Inhalte und 400er.
 
 ```bash
 # Backend mit frisch migrierter + geseedeter DB starten (Express: npm run build && node dist/index.js;
@@ -76,8 +81,12 @@ export JWT_SECRET=… SEED_ADMIN_PASSWORD=… SEED_FALLMANAGER_PASSWORD=…   # 
 ./mvnw test -Dtest='*VertragTest' -Dcontract.baseUrl=http://localhost:3000
 ```
 
-Ohne `-Dcontract.baseUrl` werden sie übersprungen (normales `./mvnw verify`). Im CI laufen sie im Job „Build und Tests“
-gegen Express.
+Ohne `-Dcontract.baseUrl` werden sie übersprungen (normales `./mvnw verify`). Im CI laufen sie bei jedem PR **zweimal**:
+im Job „Build und Tests“ gegen Express (mit `seed.ts`) und im Job „Spring Boot – Build und Tests“ gegen das fertige JAR
+(Profil `dev`, Demo-Daten aus `DemoDaten`). Der Spring-Job prüft außerdem, dass das Profil `dev` ohne `SEED_*` nicht startet.
+
+Hinweis: `./mvnw verify` **ohne** gesetzte `DATABASE_URL` ausführen – ist sie gesetzt, verbinden sich auch die
+Integrationstests mit dieser Datenbank statt mit ihrem Testcontainer.
 
 ### Feinheiten, die das Spring-Backend nachbilden muss
 
