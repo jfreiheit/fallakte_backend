@@ -45,7 +45,8 @@ erst nach Freigabe (Repo-Einstellung „Require approval for all external contri
 
 - GitHub → Repo → **Actions** → Lauf „CI“ → Job „Deployment gaw“; außerdem Repo-Startseite → **Deployments**.
 - Wartet der Job gelb: Der Runner ist offline → [wartung.md](./wartung.md#runner).
-- Hinweis „Release nur bereitgestellt“: Der Dienst startet noch Node; die Umstellung auf Spring (#28) steht aus.
+- Hinweis „Release nur bereitgestellt“: Der Dienst startet Node, d. h. jemand ist zu Express zurückgekehrt
+  (umstellung-spring.md, Abschnitt 4). Seit der Umstellung am 2026-12-18 sonst nicht zu erwarten.
 
 ## Rollback (frühere Version wieder aktivieren)
 

@@ -26,9 +26,9 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 - **Deployment automatisch** bei Merge auf `main`: Build auf GitHub-Runnern, Auslieferung durch Self-hosted Runner auf gaw
   (`/opt/fallakte/backend/releases/<sha>`, Link `current`, Health-Check, automatischer Rückfall). Details: `docs/betrieb/`, ADR 0002.
 - GitHub erreicht gaw **nicht** per SSH (Firewall: SSH nur aus dem HTW-Netz) – nichts per SSH-Push planen.
-- Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`). Migrationen: bis zur Umstellung (#28) Prisma per
-  `ExecStartPre`, danach Flyway beim Start der Anwendung. Deploy-Artefakt ist das JAR; solange der Dienst Node startet, wird
-  es nur bereitgestellt (ADR 0006, `docs/betrieb/umstellung-spring.md`).
+- Konfiguration auf dem Server in `/opt/fallakte/.env` (`root:fallakte 640`). **Seit 2026-12-18 läuft
+  Spring Boot** (Java 25, `java -jar fallakte-backend.jar`); Flyway migriert beim Start. Rückweg zu Express bis #75:
+  `docs/betrieb/umstellung-spring.md`, Abschnitt 4 (ADR 0006).
 - Claude hat **keinen** Root-SSH-Zugriff: Befehle für den Server dem Nutzer geben und Ausgabe zurückmelden lassen
   (keine `set -e` in solchen Befehlsblöcken – beendet die SSH-Sitzung).
 - Backups: täglich 01:30 `fallakte-backup.timer` → `/var/backups/fallakte` (7 Tage), siehe `docs/betrieb/wartung.md` (US-10).
@@ -39,7 +39,7 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
 2. US-03: Deployment via GitHub Actions (seit 2026-12-02 live).
 3. US-04: Neuimplementierung mit Spring Boot 4.2 / Java 25 / Maven / Flyway – API und Schema bleiben 1:1 gleich (ADR 0003).
    Code bis zur Umstellung (#28) in `spring/` (`./mvnw verify`, JDK 25). Reihenfolge: #18 → #27 (Vertragstests zuerst
-   gegen Express) → #19 ✓ → #20 ✓ (ADR 0005) → #21 ✓/#22 ✓ → #23 ✓/#25 ✓ → #24 ✓ → #26 ✓ → #27 Teil 2 ✓ → #28 → #75
+   gegen Express) → #19 ✓ → #20 ✓ (ADR 0005) → #21 ✓/#22 ✓ → #23 ✓/#25 ✓ → #24 ✓ → #26 ✓ → #27 Teil 2 ✓ → #28 ✓ (live seit 2026-12-18) → #75
    (Express entfernen, `spring/` an die Wurzel).
 4. US-06/07: OpenAPI + JavaDoc (GitHub Pages, im Wiki verlinkt), Entwicklungsdoku mit ADRs.
 
