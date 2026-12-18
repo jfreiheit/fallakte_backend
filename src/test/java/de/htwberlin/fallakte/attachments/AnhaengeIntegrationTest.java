@@ -157,6 +157,40 @@ class AnhaengeIntegrationTest extends HttpTestBasis {
         assertThat(new String(r.body(), StandardCharsets.UTF_8)).isEqualTo("{\"error\":\"Datei-Upload fehlgeschlagen.\"}");
     }
 
+    /** #79: Mit dem Fall verschwinden auch seine Dateien; andere Fälle bleiben unberührt. */
+    @Test
+    void fallLoeschenEntferntSeineDateien() throws Exception {
+        assertThat(upload(fm, "info", "a.pdf", "application/pdf", PDF).statusCode()).isEqualTo(201);
+        assertThat(upload(fm, "analyse", "b.pdf", "application/pdf", PDF).statusCode()).isEqualTo(201);
+        int anderer = anfrage("POST", "/api/cases", fm, Map.of("vorname", "B", "nachname", "B")).json().get("id").asInt();
+        Path andererOrdner = Files.createDirectories(ablage.wurzel().resolve(String.valueOf(anderer)));
+        Files.write(andererOrdner.resolve(UUID.randomUUID() + ".pdf"), PDF);
+        Path ordner = ablage.wurzel().resolve(String.valueOf(fall));
+        assertThat(ordner).isDirectory();
+
+        assertThat(anfrage("DELETE", "/api/cases/" + fall, fm, null).status()).isEqualTo(204);
+
+        assertThat(ordner).doesNotExist();
+        assertThat(andererOrdner).as("Ordner des anderen Falls").isDirectory();
+        try (Stream<Path> s = Files.list(andererOrdner)) {
+            assertThat(s.count()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void fallOhneDateienLaesstSichLoeschen() throws Exception {
+        assertThat(ablage.wurzel().resolve(String.valueOf(fall))).doesNotExist();
+        assertThat(anfrage("DELETE", "/api/cases/" + fall, fm, null).status()).isEqualTo(204);
+    }
+
+    @Test
+    void fremderFallBehaeltSeineDateien() throws Exception {
+        assertThat(upload(fm, "info", "a.pdf", "application/pdf", PDF).statusCode()).isEqualTo(201);
+        String fremd = token(neuerBenutzer(UserRole.fallmanager));
+        fehler(anfrage("DELETE", "/api/cases/" + fall, fremd, null), 404, "Fall nicht gefunden.");
+        assertThat(dateienDesFalls()).hasSize(1);
+    }
+
     private List<Path> dateienDesFalls() throws Exception {
         Path ordner = ablage.wurzel().resolve(String.valueOf(fall));
         if (!Files.isDirectory(ordner)) {

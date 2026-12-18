@@ -10,6 +10,15 @@ Datenbank ein und vergleicht deren Schema mit einer Datenbank, die nur Flyway an
 Außerdem prüft er, dass eine Datenbank im Zustand der Produktion per Baseline übernommen wird, ohne dass sich Daten ändern.
 Die Prisma-Migrationen sind nur noch Testdaten und dürfen nicht geändert werden.
 
+## Fall löschen
+
+`DELETE /api/cases/:id` löscht den Fall samt Formularen, KFZA-Auswertungen, Anhängen und Terminen per Kaskade in der
+Datenbank. **Nach** dem Commit löscht `UploadAblage.ordnerLoeschen` den Ordner `<UPLOAD_DIR>/<caseId>/` mit den Dateien (#79);
+symbolische Links werden dabei nur als Link entfernt. Scheitert die Datenbank, bleiben die Dateien. Scheitert das
+Dateisystem, ist der Fall trotzdem gelöscht (204) und im Log steht eine Warnung mit der Fall-ID; der Ordner lässt sich
+dann nach [wartung.md](./betrieb/wartung.md#verwaiste-upload-ordner) entfernen. Einzelne Dokumente werden genauso erst nach
+dem Commit von der Platte gelöscht.
+
 ## Aufbau
 Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 
