@@ -17,6 +17,11 @@ import org.hibernate.type.SqlTypes;
 @Table(name = "kfza_assessments")
 public class KfzaAssessment {
 
+    /** Bogen in Bearbeitung, wird automatisch gespeichert; höchstens einer je Fall */
+    public static final String ENTWURF = "entwurf";
+    /** Gespeicherte Auswertung; Antworten unveränderlich, Maßnahmen nachtragbar */
+    public static final String ABGESCHLOSSEN = "abgeschlossen";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -46,6 +51,17 @@ public class KfzaAssessment {
     @Column(nullable = false)
     private Instant createdAt;
 
+    /** {@link #ENTWURF} oder {@link #ABGESCHLOSSEN} (V2, #83) */
+    @Column(nullable = false)
+    private String status = ABGESCHLOSSEN;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private String massnahmen = "{}";
+
+    @Column(nullable = false)
+    private Instant updatedAt;
+
     /** Für JPA. */
     protected KfzaAssessment() {
     }
@@ -73,6 +89,54 @@ public class KfzaAssessment {
     @PrePersist
     void beimAnlegen() {
         createdAt = Zeit.jetzt();
+        updatedAt = createdAt;
+    }
+
+    /**
+     * Legt einen Entwurf an.
+     *
+     * @param caseId Fall
+     * @return neuer, noch nicht gespeicherter Entwurf (Inhalt per {@link #inhaltSetzen})
+     */
+    public static KfzaAssessment entwurf(Integer caseId) {
+        var k = new KfzaAssessment(caseId, "", "{}", "[]", 0, 0);
+        k.status = ENTWURF;
+        return k;
+    }
+
+    /**
+     * Ersetzt den Inhalt eines Entwurfs.
+     *
+     * @param sektor Branche
+     * @param answers Antworten (JSON)
+     * @param customBelastungen weitere Belastungen (JSON)
+     * @param massnahmen Maßnahmen (JSON)
+     * @param criticalCount Anzahl kritischer Antworten
+     * @param totalQuestions Anzahl Fragen
+     * @throws IllegalStateException bei einer abgeschlossenen Auswertung
+     */
+    public void inhaltSetzen(String sektor, String answers, String customBelastungen, String massnahmen,
+            Integer criticalCount, Integer totalQuestions) {
+        if (!ENTWURF.equals(status)) {
+            throw new IllegalStateException("Abgeschlossene Auswertungen sind unveränderlich.");
+        }
+        this.sektor = sektor;
+        this.answers = answers;
+        this.customBelastungen = customBelastungen;
+        this.massnahmen = massnahmen;
+        this.criticalCount = criticalCount;
+        this.totalQuestions = totalQuestions;
+        this.updatedAt = Zeit.jetzt();
+    }
+
+    /**
+     * Ersetzt die Maßnahmen (Entwurf oder abgeschlossene Auswertung).
+     *
+     * @param massnahmen Maßnahmen (JSON)
+     */
+    public void massnahmenSetzen(String massnahmen) {
+        this.massnahmen = massnahmen;
+        this.updatedAt = Zeit.jetzt();
     }
 
     /** @return Datenbank-ID */
@@ -113,6 +177,21 @@ public class KfzaAssessment {
     /** @return Zeitpunkt der Anlage */
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** @return {@link #ENTWURF} oder {@link #ABGESCHLOSSEN} */
+    public String getStatus() {
+        return status;
+    }
+
+    /** @return Maßnahmen als JSON-Text */
+    public String getMassnahmen() {
+        return massnahmen;
+    }
+
+    /** @return Zeitpunkt der letzten Änderung */
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 
 }

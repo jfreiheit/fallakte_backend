@@ -8,6 +8,7 @@ import de.htwberlin.fallakte.common.JsWerte;
 import de.htwberlin.fallakte.documents.Dokument;
 import de.htwberlin.fallakte.documents.FormDocumentRepository;
 import de.htwberlin.fallakte.kfza.Kfza;
+import de.htwberlin.fallakte.kfza.KfzaAssessment;
 import de.htwberlin.fallakte.kfza.KfzaAssessmentRepository;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -82,7 +83,7 @@ public class FaelleController {
      *
      * @param fall alle Felder des Falls (auf oberster Ebene)
      * @param documents Formulare, nach ID
-     * @param kfzaAssessments KFZA-Auswertungen, nach ID
+     * @param kfzaAssessments abgeschlossene KFZA-Auswertungen, nach ID (ohne Entwurf)
      */
     public record FallDetail(@JsonUnwrapped Fall fall, List<Dokument> documents, List<Kfza> kfzaAssessments) {
     }
@@ -109,7 +110,7 @@ public class FaelleController {
         BemCase f = zugriff.eigenerFall(id, angemeldet);
         return new FallDetail(Fall.von(f),
                 dokumente.findByCaseIdOrderByIdAsc(id).stream().map(Dokument::von).toList(),
-                kfza.findByCaseIdOrderByIdAsc(id).stream().map(Kfza::von).toList());
+                kfza.findByCaseIdAndStatusOrderByIdAsc(id, KfzaAssessment.ABGESCHLOSSEN).stream().map(Kfza::von).toList());
     }
 
     /**

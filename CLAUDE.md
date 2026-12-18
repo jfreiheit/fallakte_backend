@@ -43,9 +43,10 @@ Backend (REST-API) der BEM-Fallakte. Frontend: `../fallakte_frontend` bzw. https
    Bauen und testen: `./mvnw verify` an der Wurzel (JDK 25, Docker für Testcontainers, **ohne** gesetzte `DATABASE_URL`).
 4. US-06/07: OpenAPI + JavaDoc (GitHub Pages, im Wiki verlinkt), Entwicklungsdoku mit ADRs.
 
-## Datenmodell-Hinweise (Schema aus Flyway `V1`, ursprünglich von Prisma angelegt)
+## Datenmodell-Hinweise (Schema aus Flyway `V1`, ursprünglich von Prisma angelegt; ab `V2` eigene Migrationen, nur additiv)
 
 - Tabellen: `users`, `cases`, `form_documents`, `kfza_assessments`, `attachments`, `termine`.
 - `Case.berechtigtSeit` / `letzteAktivitaet` sind **Anzeige-Strings** („12.03.2024“, „gestern“), kein `DateTime`.
-- `FormDocument.payload`, `KfzaAssessment.answers` / `customBelastungen` sind **JSON**-Spalten; `Case.interessenvertretung` ist `text[]`.
+- `FormDocument.payload`, `KfzaAssessment.answers` / `customBelastungen` / `massnahmen` sind **JSON**-Spalten; `Case.interessenvertretung` ist `text[]`.
+- `KfzaAssessment.status`: `entwurf` (höchstens einer je Fall, automatisch gespeichert) oder `abgeschlossen` (unveränderlich bis auf `massnahmen`), siehe ADR 0007.
 - Jeder Fall gehört einem Fallmanager (`Case.userId`); alle Routen unter `/cases/:caseId/...` prüfen die Zugehörigkeit (fremde Fälle → 404).

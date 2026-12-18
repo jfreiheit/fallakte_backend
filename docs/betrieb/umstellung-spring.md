@@ -193,6 +193,11 @@ Von außen prüfen: <https://gaw.f4.htw-berlin.de/api/health>. Danach die [Regre
 
 Solange #75 nicht erledigt ist, behält der Deploy-Job die letzte Express-Release.
 
+**Seit #83 (Migration V2):** Express läuft weiter, weil die neuen Spalten von `kfza_assessments` Standardwerte haben.
+Es zeigt aber KFZA-Entwürfe als Auswertungen an und kennt keine Maßnahmen. Vor dem Umschalten deshalb Entwürfe löschen:
+`runuser -u postgres -- psql -d gaw -c "DELETE FROM kfza_assessments WHERE status = 'entwurf'"`
+([ADR 0007](../adr/0007-kfza-entwurf-und-massnahmen.md)).
+
 ```bash
 B=/opt/fallakte/backend
 EX=$(ls -1dt $B/releases/*/ | while read -r d; do [ -f "$d/dist/index.js" ] && { echo "${d%/}"; break; }; done); echo "Express-Release: $EX"
