@@ -121,3 +121,17 @@ kommt im Browser nicht an).
 Termin-Datum (`JsDatum`): wie JavaScript – reines Datum = Mitternacht UTC, Uhrzeit ohne Zone = deutsche Zeit, Zahl =
 Millisekunden. Bewusst strenger: unmögliche Tage (`2026-02-30`, JS: 2. März), `null` und `true` (JS: 1.1.1970) sowie
 Nicht-ISO-Schreibweisen (`Dec 10 2026`) ergeben 400.
+
+## API-Doku (OpenAPI, US-06)
+
+Die OpenAPI-Beschreibung entsteht aus dem Code ([ADR 0010](./adr/0010-api-doku-openapi.md)):
+
+- **Beschreibungen** kommen aus der JavaDoc der Controller-Methoden: erster Satz als Zusammenfassung, `@param` und
+  `@return` als Text, `@throws ApiFehler 400 …, 404 …` als Fehlerantworten.
+- **JWT und 401/403** ergänzt `doku/OpenApiKonfig` aus `AuthFilter.schutz()`.
+- **JSON-Bodies** (die Controller lesen `JsonNode`) beschreibt ein Record in `doku/Anfragen` mit `@Schema(example = …)`.
+  Die Methode bekommt dafür `@io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(schema = …))`.
+- `OpenApiExportTest` schreibt `target/openapi/openapi.yaml` und prüft, dass jede Route vollständig beschrieben ist.
+  Neue Route → JavaDoc schreiben, gegebenenfalls einen Record ergänzen, dann muss dieser Test grün sein.
+- In Produktion gibt es keine Doku-Endpunkte (`ApiDocsAbgeschaltetTest`). Lokal im Profil `dev`:
+  `curl localhost:3000/v3/api-docs.yaml`.

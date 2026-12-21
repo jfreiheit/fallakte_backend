@@ -70,8 +70,13 @@ public abstract class HttpTestBasis {
         return new Konto(name, geheim);
     }
 
+    /** @return {@code http://localhost:<port>} des laufenden Testservers */
+    protected String basisUrl() {
+        return "http://localhost:" + env.getRequiredProperty("local.server.port");
+    }
+
     protected Antwort anfrage(String methode, String pfad, String token, Object body) throws Exception {
-        var b = HttpRequest.newBuilder(URI.create("http://localhost:" + env.getRequiredProperty("local.server.port") + pfad));
+        var b = HttpRequest.newBuilder(URI.create(basisUrl() + pfad));
         if (token != null) {
             b.header("Authorization", "Bearer " + token);
         }

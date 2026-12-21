@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.termine;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.cases.FallZugriff;
 import de.htwberlin.fallakte.common.ApiFehler;
@@ -55,6 +58,8 @@ public class TermineController {
     }
 
     /**
+     * Listet die Termine eines Falls, wahlweise nur für einen BEM-Schritt ({@code docType}).
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @param docType optional: nur Termine dieses Schritts (leer = alle)
@@ -81,6 +86,8 @@ public class TermineController {
      * @return der neue Termin (201)
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall (zuerst), 400 bei ungültigem Schritt, Datum oder Status
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Termin.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -111,6 +118,8 @@ public class TermineController {
      * @return der geänderte Termin
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall oder Termin eines anderen Falls, 400 bei ungültigen Werten
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Termin.class)))
     @PatchMapping("/{id}")
     @Transactional
     public TerminAntwort aendern(TokenInhalt angemeldet, @PathVariable int caseId, @PathVariable int id,
@@ -139,6 +148,8 @@ public class TermineController {
     }
 
     /**
+     * Löscht einen Termin.
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @param id Termin-ID
