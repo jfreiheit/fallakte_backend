@@ -37,7 +37,8 @@ class UsersIntegrationTest extends HttpTestBasis {
         String geheim = UUID.randomUUID().toString();
         Antwort neu = anfrage("POST", "/api/users", admin, Map.of("username", name, "password", geheim, "role", "admin"));
         assertThat(neu.status()).isEqualTo(201);
-        assertThat(neu.json().propertyNames()).containsExactlyInAnyOrder("id", "username", "role", "createdAt");
+        assertThat(neu.json().propertyNames()).containsExactlyInAnyOrder("id", "username", "role", "createdAt",
+                "mustChangePassword");
         assertThat(neu.json().get("role").asString()).isEqualTo("fallmanager");
         assertThat(neu.body()).doesNotContain("passwordHash");
         assertThat(users.findByUsername(name).orElseThrow().getPasswordHash()).startsWith("$2b$12$");

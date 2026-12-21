@@ -46,7 +46,7 @@ Paket `de.htwberlin.fallakte`, je fachlichem Bereich ein Unterpaket:
 
 | Paket | Inhalt |
 |---|---|
-| `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](./adr/0005-anmeldung-jwt-sperre.md) |
+| `auth` | Anmeldung, Token (JWT), Zugriffsschutz je Pfad (`AuthFilter`), Sperre nach Fehlversuchen – [ADR 0005](./adr/0005-anmeldung-jwt-sperre.md); Passwortwechsel und Startpasswort – [ADR 0009](./adr/0009-startpasswort-aendern.md) |
 | `common` | einheitliche Fehlerantworten `{"error": "…"}` (`ApiFehler`, `FehlerBehandlung`), JSON-Zeitformat (`JsonKonfig`), Lesen von Bodys mit JavaScript-Semantik (`JsWerte`) |
 | `config` | `DATABASE_URL`, Uhr |
 | `demo` | Demo-Daten im Profil `dev` (`DemoDaten`) |
@@ -68,7 +68,7 @@ Fehlermeldungen, Sortierung, Rechte. Sie laufen gegen **jedes** Backend und sind
 entstanden gegen das frühere Express-Backend (Ist-Stand), dann unverändert gegen Spring erfüllt. Seit dem Entfernen von
 Express (#75) sind sie die Regressionstests der API, auf die sich das Frontend verlässt.
 
-`RechteVertragTest` enthält die **vollständige Liste aller 27 Routen** und prüft für jede: ohne Token 401, falsche Rolle
+`RechteVertragTest` enthält die **vollständige Liste aller 29 Routen** und prüft für jede: ohne Token 401, falsche Rolle
 403, fremder und unbekannter Fall 404. Neue Route → dort eintragen (die Anzahl wird mitgeprüft). Die übrigen Klassen
 prüfen je Bereich Inhalte und 400er.
 
@@ -91,7 +91,7 @@ Integrationstests mit dieser Datenbank statt mit ihrem Testcontainer.
 |---|---|
 | Zeitstempel | ISO-8601 in UTC mit genau 3 Nachkommastellen: `2026-12-03T08:46:28.123Z` (Spring: `JsonKonfig`, auch `.000`) |
 | Fehler | immer `{"error": "<deutscher Text>"}`, keine weiteren Felder |
-| Rechte | erst 401 (Token), dann 403 (Rolle), dann 404 (fremder Fall) – Admin bekommt 403 auf alle `/cases…` |
+| Rechte | erst 401 (Token), dann 403 (Rolle), dann 403 (Startpasswort, ADR 0009), dann 404 (fremder Fall) – Admin bekommt 403 auf alle `/cases…` |
 | `/auth/me` | gibt den Token-Inhalt zurück: `sub` (Zahl), `username`, `role`, `iat`, `exp` |
 | Token | HS256, 8 h gültig; Spring nimmt nur HS256 an und verlangt `exp` |
 | Anmeldung | unbekanntes Konto, falsches Passwort und **Sperre** (nur Spring: 5 Fehlversuche in 15 min → 15 min) liefern alle 401 `Ungültige Anmeldedaten.` |

@@ -40,7 +40,7 @@ class UsersVertragTest {
         assertThat(liste.isArray()).isTrue();
         var namen = new ArrayList<String>();
         for (var u : liste) {
-            assertThat(schluessel(u)).isEqualTo(felder("id", "username", "role", "createdAt", "_count"));
+            assertThat(schluessel(u)).isEqualTo(felder("id", "username", "role", "createdAt", PFLICHTWECHSEL, "_count"));
             assertThat(schluessel(u.get("_count"))).isEqualTo(felder("cases"));
             assertThat(u.get("_count").get("cases").isIntegralNumber()).isTrue();
             assertThat(u.get("role").asString()).isEqualTo("fallmanager");
@@ -60,7 +60,8 @@ class UsersVertragTest {
                 .fehler(400, "Passwort muss mindestens 6 Zeichen haben.");
 
         var neu = post("/api/users", admin, Map.of("username", "vertrag.neu", "password", pw, "role", "admin")).ok(201);
-        assertThat(schluessel(neu)).isEqualTo(felder("id", "username", "role", "createdAt"));
+        assertThat(schluessel(neu)).isEqualTo(felder("id", "username", "role", "createdAt", PFLICHTWECHSEL));
+        assertThat(neu.get(PFLICHTWECHSEL).asBoolean()).as("Startpasswort").isTrue();
         assertThat(neu.get("username").asString()).isEqualTo("vertrag.neu");
         assertThat(neu.get("role").asString()).as("Rolle ist immer fallmanager").isEqualTo("fallmanager");
         istZeitstempel(neu, "createdAt");
@@ -80,7 +81,10 @@ class UsersVertragTest {
     void loeschenEinesFallmanagersBehaeltSeineFaelle() {
         String pw = zufallsPasswort(10);
         long id = post("/api/users", admin, Map.of("username", "vertrag.weg", "password", pw)).ok(201).get("id").asLong();
-        String weg = token2("vertrag.weg", pw);
+        String neuesPw = zufallsPasswort(16);
+        post("/api/auth/change-password", token2("vertrag.weg", pw),
+                Map.of("currentPassword", pw, "newPassword", neuesPw)).ok(200);
+        String weg = token2("vertrag.weg", neuesPw);
         long fall = neuerFall(weg, "Verwaist");
         var u = findeBenutzer("vertrag.weg");
         assertThat(u.get("_count").get("cases").asInt()).isEqualTo(1);

@@ -25,7 +25,9 @@ class AuthIntegrationTest extends HttpTestBasis {
 
         Antwort me = anfrage("GET", "/api/auth/me", a.json().get("token").asString(), null);
         assertThat(me.status()).isEqualTo(200);
-        assertThat(me.json().propertyNames()).containsExactly("sub", "username", "role", "iat", "exp");
+        assertThat(me.json().propertyNames()).containsExactly("sub", "username", "role", "iat", "exp",
+                "mustChangePassword");
+        assertThat(me.json().get("mustChangePassword").asBoolean()).isFalse();
         assertThat(me.json().get("sub").asLong()).isEqualTo(a.json().get("user").get("id").asLong());
     }
 

@@ -24,7 +24,8 @@ import org.springframework.stereotype.Component;
  * Stellt Anmelde-Tokens aus und prüft sie (JWT, HS256, 8 Stunden gültig) – kompatibel zum Express-Backend: Tokens,
  * die vor der Umstellung ausgestellt wurden, bleiben gültig, wenn {@code JWT_SECRET} gleich bleibt.
  *
- * <p>Inhalt: {@code sub} (Benutzer-ID als Zahl), {@code username}, {@code role}, {@code iat}, {@code exp}.
+ * <p>Inhalt: {@code sub} (Benutzer-ID als Zahl), {@code username}, {@code role}, {@code mustChangePassword},
+ * {@code iat}, {@code exp}. Fehlt {@code mustChangePassword} (Token von vor #39), gilt {@code false}.
  * Strenger als Express: nur HS256 wird angenommen, {@code exp} ist Pflicht, und ohne {@code JWT_SECRET} mit
  * mindestens 32 Zeichen startet die Anwendung nicht (Express nahm still einen festen Ersatzschlüssel).
  */
@@ -72,6 +73,7 @@ public class TokenDienst {
         inhalt.put("sub", user.getId());
         inhalt.put("username", user.getUsername());
         inhalt.put("role", user.getRole().name());
+        inhalt.put("mustChangePassword", user.isMustChangePassword());
         inhalt.put("iat", iat);
         inhalt.put("exp", iat + GUELTIGKEIT.toSeconds());
         var kopf = new JWSHeader.Builder(JWSAlgorithm.HS256).type(JOSEObjectType.JWT).build();
@@ -111,8 +113,12 @@ public class TokenDienst {
             if (!(c.get("username") instanceof String username) || !(c.get("role") instanceof String rolle)) {
                 return Optional.empty();
             }
+            Object pflicht = c.get("mustChangePassword");
+            if (pflicht != null && !(pflicht instanceof Boolean)) {
+                return Optional.empty();
+            }
             return Optional.of(new TokenInhalt(ganzzahl(c.get("sub")), username, UserRole.valueOf(rolle),
-                    ganzzahl(c.get("iat")), exp));
+                    ganzzahl(c.get("iat")), exp, Boolean.TRUE.equals(pflicht)));
         } catch (ParseException | JOSEException | IllegalArgumentException e) {
             return Optional.empty();
         }

@@ -22,12 +22,13 @@ import org.springframework.web.util.UrlPathHelper;
  * <table>
  * <caption>Schutz je Pfad</caption>
  * <tr><th>Pfad</th><th>Voraussetzung</th></tr>
- * <tr><td>{@code GET /api/auth/me}</td><td>gültiges Token</td></tr>
+ * <tr><td>{@code GET /api/auth/me}, {@code POST /api/auth/change-password}</td><td>gültiges Token</td></tr>
  * <tr><td>{@code /api/users}, {@code /api/users/…}</td><td>gültiges Token, Rolle {@code admin}</td></tr>
  * <tr><td>{@code /api/cases}, {@code /api/cases/…}</td><td>gültiges Token, Rolle {@code fallmanager}</td></tr>
  * <tr><td>alles andere</td><td>keine</td></tr>
  * </table>
- * Reihenfolge der Antworten: erst 401 (kein/ungültiges Token), dann 403 (falsche Rolle), dann erst 404 o.&nbsp;Ä.
+ * Reihenfolge der Antworten: erst 401 (kein/ungültiges Token), dann 403 (falsche Rolle), dann 403 „Bitte zuerst ein
+ * eigenes Passwort vergeben.“ (Token mit {@code mustChangePassword}, ADR 0009), dann erst 404 o.&nbsp;Ä.
  * aus dem Controller. Pfade werden ohne Beachtung der Groß-/Kleinschreibung verglichen, damit eine andere
  * Schreibweise den Schutz nie umgeht. Der geprüfte {@link TokenInhalt} liegt danach im Request-Attribut
  * {@link #ATTRIBUT}.
@@ -76,6 +77,10 @@ public class AuthFilter extends OncePerRequestFilter {
         if ("GET".equalsIgnoreCase(methode) && (p.equals("/api/auth/me") || p.equals("/api/auth/me/"))) {
             return Schutz.ANGEMELDET;
         }
+        if ("POST".equalsIgnoreCase(methode)
+                && (p.equals("/api/auth/change-password") || p.equals("/api/auth/change-password/"))) {
+            return Schutz.ANGEMELDET;
+        }
         return Schutz.OFFEN;
     }
 
@@ -105,6 +110,10 @@ public class AuthFilter extends OncePerRequestFilter {
         if ((schutz == Schutz.ADMIN && rolle != UserRole.admin)
                 || (schutz == Schutz.FALLMANAGER && rolle != UserRole.fallmanager)) {
             fehler(response, HttpServletResponse.SC_FORBIDDEN, Fehler.KEINE_BERECHTIGUNG);
+            return;
+        }
+        if (schutz != Schutz.ANGEMELDET && inhalt.get().mustChangePassword()) {
+            fehler(response, HttpServletResponse.SC_FORBIDDEN, Fehler.PASSWORT_AENDERN);
             return;
         }
         request.setAttribute(ATTRIBUT, inhalt.get());

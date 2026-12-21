@@ -13,6 +13,8 @@ public record Fehler(String error) {
     public static final String TOKEN_UNGUELTIG = "Ungültiges oder abgelaufenes Token.";
     /** Angemeldet, aber falsche Rolle. */
     public static final String KEINE_BERECHTIGUNG = "Keine Berechtigung.";
+    /** 403: Konto hat noch das Startpasswort (ADR 0009). */
+    public static final String PASSWORT_AENDERN = "Bitte zuerst ein eigenes Passwort vergeben.";
     /** Pfad oder Methode gibt es nicht. */
     public static final String ENDPUNKT_NICHT_GEFUNDEN = "Endpunkt nicht gefunden.";
     /** Unerwarteter Fehler; Einzelheiten nur im Log. */

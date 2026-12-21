@@ -62,14 +62,18 @@ Aufbau der Pakete und der Schema-Nachweis gegenüber dem früheren Prisma-Schema
 ## REST-API
 
 Basis-URL: `http://localhost:3000/api` – alle Pfade außer `/health` und `/auth/login` erfordern einen gültigen JWT
-(`Authorization: Bearer <token>`). Fallmanager:innen sehen nur ihre eigenen Fälle.
+(`Authorization: Bearer <token>`). Fallmanager:innen sehen nur ihre eigenen Fälle. Solange ein Konto noch sein
+Startpasswort hat (`mustChangePassword`), sind nur `/auth/me` und `/auth/change-password` erlaubt, alles andere liefert 403
+([ADR 0009](docs/adr/0009-startpasswort-aendern.md)).
 
 | Methode | Pfad | Zweck |
 |---------|------|-------|
 | GET | `/health` | Health-Check |
 | POST | `/auth/login` | Anmelden, liefert JWT |
 | GET | `/auth/me` | Angemeldete:r Benutzer:in |
+| POST | `/auth/change-password` | Eigenes Passwort ändern (≥ 12 Zeichen), liefert neues JWT |
 | GET / POST | `/users` | Benutzer auflisten / anlegen (nur Admin) |
+| POST | `/users/:id/password` | Neues Startpasswort vergeben (nur Admin) |
 | DELETE | `/users/:id` | Benutzer löschen (nur Admin) |
 | GET / POST | `/cases` | Fälle auflisten / anlegen |
 | GET / PATCH / DELETE | `/cases/:id` | Fall lesen / ändern / löschen |

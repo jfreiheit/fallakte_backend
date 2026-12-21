@@ -16,7 +16,8 @@ class AuthVertragTest {
     void anmeldungLiefertTokenUndBenutzer() {
         var n = anmelden("maria.koch", passwort("maria.koch"));
         assertThat(schluessel(n)).isEqualTo(felder("token", "user"));
-        assertThat(schluessel(n.get("user"))).isEqualTo(felder("id", "username", "role"));
+        assertThat(schluessel(n.get("user"))).isEqualTo(felder("id", "username", "role", PFLICHTWECHSEL));
+        assertThat(n.get("user").get(PFLICHTWECHSEL).asBoolean()).as("Demo-Konten: schon geändert").isFalse();
         assertThat(n.get("user").get("id").isIntegralNumber()).isTrue();
         assertThat(n.get("user").get("username").asString()).isEqualTo("maria.koch");
         assertThat(n.get("user").get("role").asString()).isEqualTo("fallmanager");
@@ -26,7 +27,7 @@ class AuthVertragTest {
         var kopf = JSON.readTree(new String(Base64.getUrlDecoder().decode(teile[0]), StandardCharsets.UTF_8));
         assertThat(kopf.get("alg").asString()).isEqualTo("HS256");
         var inhalt = JSON.readTree(new String(Base64.getUrlDecoder().decode(teile[1]), StandardCharsets.UTF_8));
-        assertThat(schluessel(inhalt)).isEqualTo(felder("sub", "username", "role", "iat", "exp"));
+        assertThat(schluessel(inhalt)).isEqualTo(felder("sub", "username", "role", PFLICHTWECHSEL, "iat", "exp"));
         assertThat(inhalt.get("sub").asLong()).isEqualTo(n.get("user").get("id").asLong());
         assertThat(inhalt.get("exp").asLong() - inhalt.get("iat").asLong()).as("Gültigkeit 8 h").isEqualTo(8 * 3600);
     }
@@ -58,7 +59,7 @@ class AuthVertragTest {
     void meLiefertTokenInhalt() {
         String token = token("stefan.berger");
         var n = get("/api/auth/me", token).ok(200);
-        assertThat(schluessel(n)).isEqualTo(felder("sub", "username", "role", "iat", "exp"));
+        assertThat(schluessel(n)).isEqualTo(felder("sub", "username", "role", "iat", "exp", PFLICHTWECHSEL));
         assertThat(n.get("sub").isIntegralNumber()).isTrue();
         assertThat(n.get("username").asString()).isEqualTo("stefan.berger");
         assertThat(n.get("role").asString()).isEqualTo("fallmanager");

@@ -89,7 +89,7 @@ class TokenDienstTest {
     void tokenVomExpressBackendWirdAkzeptiert() throws Exception {
         long iat = T0.getEpochSecond();
         assertThat(dienst(T0).pruefen(signiere("HS256", "HmacSHA256", inhalt(iat, iat + 28800), SECRET)))
-                .hasValue(new TokenInhalt(7, "maria.koch", UserRole.fallmanager, iat, iat + 28800));
+                .hasValue(new TokenInhalt(7, "maria.koch", UserRole.fallmanager, iat, iat + 28800, false));
     }
 
     @Test

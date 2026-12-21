@@ -43,6 +43,13 @@ class AuthFilterTest {
     }
 
     @Test
+    void passwortAendernBrauchtNurEinToken() {
+        assertThat(schutz("POST", "/api/auth/change-password")).isEqualTo(ANGEMELDET);
+        assertThat(schutz("POST", "/api/auth/Change-Password/")).isEqualTo(ANGEMELDET);
+        assertThat(schutz("POST", "/api/users/4/password")).isEqualTo(ADMIN);
+    }
+
+    @Test
     void andereSchreibweiseUmgehtDenSchutzNicht() {
         assertThat(schutz("GET", "/API/Cases")).isEqualTo(FALLMANAGER);
         assertThat(schutz("GET", "/api/USERS/1")).isEqualTo(ADMIN);

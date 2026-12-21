@@ -51,10 +51,22 @@ public abstract class HttpTestBasis {
     protected record Konto(String name, String passwort) {
     }
 
+    /** Konto, dessen Passwort bereits geändert wurde – für alle Tests, die nicht den Passwortwechsel prüfen. */
     protected Konto neuerBenutzer(UserRole rolle) {
+        return neuerBenutzer(rolle, false);
+    }
+
+    /** Konto mit Startpasswort: darf erst nach {@code change-password} mehr als {@code /api/auth/…} (ADR 0009). */
+    protected Konto neuerBenutzerMitStartpasswort(UserRole rolle) {
+        return neuerBenutzer(rolle, true);
+    }
+
+    private Konto neuerBenutzer(UserRole rolle, boolean startpasswort) {
         String name = "test." + UUID.randomUUID().toString().substring(0, 8);
         String geheim = UUID.randomUUID().toString();
-        users.save(new User(name, passwoerter.hashen(geheim), rolle));
+        User u = new User(name, passwoerter.hashen(geheim), rolle);
+        u.setMustChangePassword(startpasswort);
+        users.save(u);
         return new Konto(name, geheim);
     }
 
