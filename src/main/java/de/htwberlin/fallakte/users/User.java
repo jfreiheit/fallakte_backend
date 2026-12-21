@@ -38,12 +38,16 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt;
 
+    /** Solange {@code true}, darf das Konto nur sein Passwort ändern (Startpasswort, ADR 0009). */
+    @Column(nullable = false)
+    private boolean mustChangePassword = true;
+
     /** Für JPA. */
     protected User() {
     }
 
     /**
-     * Neuer Benutzer.
+     * Neuer Benutzer mit Startpasswort: Beim ersten Login muss er es ändern.
      *
      * @param username eindeutiger Anmeldename
      * @param passwordHash bcrypt-Hash des Passworts
@@ -85,6 +89,16 @@ public class User {
     /** @return Rolle */
     public UserRole getRole() {
         return role;
+    }
+
+    /** @return {@code true}, solange das Startpasswort noch nicht geändert wurde */
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    /** @param mustChangePassword {@code true}, wenn beim nächsten Login ein neues Passwort Pflicht ist */
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 
     /** @return Zeitpunkt der Anlage (UTC, Millisekunden) */

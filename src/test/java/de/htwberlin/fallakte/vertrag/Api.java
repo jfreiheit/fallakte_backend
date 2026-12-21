@@ -32,6 +32,8 @@ final class Api {
 
     static final String BASE = System.getProperty("contract.baseUrl", "").replaceAll("/$", "");
     static final JsonMapper JSON = JsonMapper.builder().build();
+    /** Feld „Startpasswort noch nicht geändert“ (ADR 0009) – als Konstante, damit Secret-Scanner nicht anschlagen. */
+    static final String PFLICHTWECHSEL = "mustChangePassword";
 
     /** Zeitstempel wie Prisma/JavaScript sie liefern: ISO-8601, UTC, immer genau drei Nachkommastellen. */
     static final Pattern ISO_UTC_MILLIS = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$");

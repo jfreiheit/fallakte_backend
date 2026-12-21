@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Benutzerverwaltung für Admins: Fallmanager auflisten, anlegen, löschen ({@code /api/users}).
+ * Benutzerverwaltung für Admins: Fallmanager auflisten, anlegen, Passwort zurücksetzen, löschen ({@code /api/users}).
  *
  * <p>Die Rolle Admin prüft bereits der {@link de.htwberlin.fallakte.auth.AuthFilter}. Admins selbst werden hier
  * weder angezeigt noch angelegt noch gelöscht.
@@ -33,6 +33,7 @@ public class UsersController {
 
     static final String FEHLENDE_ANGABEN = "Benutzername und Passwort sind erforderlich.";
     static final String PASSWORT_ZU_KURZ = "Passwort muss mindestens 6 Zeichen haben.";
+    static final String PASSWORT_FEHLT = "Passwort ist erforderlich.";
     static final String NAME_VERGEBEN = "Benutzername bereits vergeben.";
     static final String NICHT_GEFUNDEN = "Benutzer nicht gefunden.";
     /** Mindestlänge neuer Passwörter (wie im Express-Backend). */
@@ -60,11 +61,12 @@ public class UsersController {
      * @param username Anmeldename
      * @param role Rolle
      * @param createdAt angelegt am
+     * @param mustChangePassword {@code true}, solange das Startpasswort nicht geändert wurde
      */
-    public record Benutzer(Integer id, String username, UserRole role, Instant createdAt) {
+    public record Benutzer(Integer id, String username, UserRole role, Instant createdAt, boolean mustChangePassword) {
 
         static Benutzer von(User u) {
-            return new Benutzer(u.getId(), u.getUsername(), u.getRole(), u.getCreatedAt());
+            return new Benutzer(u.getId(), u.getUsername(), u.getRole(), u.getCreatedAt(), u.isMustChangePassword());
         }
     }
 
@@ -75,9 +77,11 @@ public class UsersController {
      * @param username Anmeldename
      * @param role Rolle
      * @param createdAt angelegt am
+     * @param mustChangePassword {@code true}, solange das Startpasswort nicht geändert wurde
      * @param _count Anzahl zugeordneter Fälle
      */
-    public record Eintrag(Integer id, String username, UserRole role, Instant createdAt, Anzahl _count) {
+    public record Eintrag(Integer id, String username, UserRole role, Instant createdAt, boolean mustChangePassword,
+            Anzahl _count) {
     }
 
     /**
@@ -97,7 +101,7 @@ public class UsersController {
     public List<Eintrag> liste(TokenInhalt angemeldet) {
         return users.findByRoleOrderByUsernameAsc(UserRole.fallmanager).stream()
                 .map(u -> new Eintrag(u.getId(), u.getUsername(), u.getRole(), u.getCreatedAt(),
-                        new Anzahl(cases.countByUserId(u.getId()))))
+                        u.isMustChangePassword(), new Anzahl(cases.countByUserId(u.getId()))))
                 .toList();
     }
 
@@ -132,6 +136,36 @@ public class UsersController {
             // gleichzeitig angelegt: eindeutiger Index in der Datenbank greift
             throw new ApiFehler(HttpStatus.CONFLICT, NAME_VERGEBEN);
         }
+    }
+
+    /**
+     * Vergibt einem Fallmanager ein neues Startpasswort (z.&nbsp;B. wenn er sein Passwort vergessen hat). Beim
+     * nächsten Login muss er es ändern (AK4 in #38, ADR 0009). Bestehende Tokens laufen bis zu ihrem Ablauf weiter.
+     *
+     * @param angemeldet Admin
+     * @param id Benutzer-ID
+     * @param body {@code {"password": "…"}}
+     * @return 204 ohne Inhalt
+     * @throws ApiFehler 400 bei fehlendem oder zu kurzem Passwort, 404, wenn es keinen Fallmanager mit dieser ID gibt
+     */
+    @PostMapping("/{id}/password")
+    @Transactional
+    public ResponseEntity<Void> passwortZuruecksetzen(TokenInhalt angemeldet, @PathVariable int id,
+            @RequestBody(required = false) JsonNode body) {
+        User u = users.findById(id).filter(x -> x.getRole() == UserRole.fallmanager)
+                .orElseThrow(() -> new ApiFehler(HttpStatus.NOT_FOUND, NICHT_GEFUNDEN));
+        JsonNode passwort = JsWerte.feld(body, "password");
+        if (JsWerte.falsy(passwort)) {
+            throw new ApiFehler(HttpStatus.BAD_REQUEST, PASSWORT_FEHLT);
+        }
+        String klartext = JsWerte.text(passwort);
+        if (klartext.length() < MIN_PASSWORT) {
+            throw new ApiFehler(HttpStatus.BAD_REQUEST, PASSWORT_ZU_KURZ);
+        }
+        u.setPasswordHash(passwoerter.hashen(klartext));
+        u.setMustChangePassword(true);
+        users.save(u);
+        return ResponseEntity.noContent().build();
     }
 
     /**

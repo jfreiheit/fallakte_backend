@@ -13,5 +13,6 @@ ADRs werden nicht nachträglich umgeschrieben; wird eine Entscheidung revidiert,
 | [0006](./0006-umstellung-und-rueckweg.md) | Umstellung der Produktion auf Spring Boot und Rückweg zu Express | angenommen | 2026-12-18 |
 | [0007](./0007-kfza-entwurf-und-massnahmen.md) | KFZA: Entwurf auf dem Server und nachtragbare Maßnahmen | angenommen | 2026-12-18 |
 | [0008](./0008-abgeschlossene-faelle-nur-lesen.md) | Abgeschlossene Fälle sind nur lesbar | angenommen | 2026-12-18 |
+| [0009](./0009-startpasswort-aendern.md) | Startpasswort muss beim ersten Login geändert werden | angenommen | 2026-12-21 |
 
 Vorlage: [0000-vorlage.md](./0000-vorlage.md)

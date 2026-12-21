@@ -98,9 +98,10 @@ public class DemoDaten implements SmartInitializingSingleton {
                 LOG.info("Demo-Daten übersprungen – es existieren bereits {} Benutzer.", anzahl);
                 return false;
             }
-            users.save(new User("admin", passwoerter.hashen(adminPasswort), UserRole.admin));
-            int maria = users.save(new User("maria.koch", passwoerter.hashen(fallmanagerPasswort), UserRole.fallmanager)).getId();
-            int stefan = users.save(new User("stefan.berger", passwoerter.hashen(fallmanagerPasswort), UserRole.fallmanager)).getId();
+            // Demo-Zugänge gelten als bereits geändert, sonst müsste jede Vorführung erst Passwörter wechseln (ADR 0009)
+            users.save(demoKonto("admin", adminPasswort, UserRole.admin));
+            int maria = users.save(demoKonto("maria.koch", fallmanagerPasswort, UserRole.fallmanager)).getId();
+            int stefan = users.save(demoKonto("stefan.berger", fallmanagerPasswort, UserRole.fallmanager)).getId();
             for (DemoFall d : FAELLE) {
                 var f = new BemCase();
                 f.setVorname(d.vorname());
@@ -121,6 +122,12 @@ public class DemoDaten implements SmartInitializingSingleton {
                     + "SEED_FALLMANAGER_PASSWORD): admin; Fallmanager maria.koch, stefan.berger", FAELLE.size());
         }
         return Boolean.TRUE.equals(befuellt);
+    }
+
+    private User demoKonto(String name, String passwort, UserRole rolle) {
+        User u = new User(name, passwoerter.hashen(passwort), rolle);
+        u.setMustChangePassword(false);
+        return u;
     }
 
     private static String pruefen(String variable, String wert) {

@@ -13,14 +13,18 @@ größeren Änderungen an der API.
 1. **Benutzerverwaltung**
    - [ ] Anmelden als Admin → Benutzerverwaltung statt Fallübersicht
    - [ ] Liste zeigt alle Fallmanager:innen mit Anzahl der Fälle
-   - [ ] Benutzer `test.regression` anlegen (Passwort ≥ 6 Zeichen) → erscheint mit 0 Fällen
+   - [ ] Benutzer `test.regression` anlegen (Passwort ≥ 6 Zeichen) → erscheint mit 0 Fällen und dem Hinweis
+     „Startpasswort“
    - [ ] Abmelden
 
 ## Fallmanager:in (als `test.regression`)
 
 2. **Anmelden**
    - [ ] Falsches Passwort → rote Meldung „Ungültiger Benutzername oder Passwort.“
-   - [ ] Richtiges Passwort → leere Fallübersicht
+   - [ ] Richtiges Startpasswort → Seite „Passwort ändern“, nichts anderes erreichbar (ADR 0009)
+   - [ ] Neues Passwort mit 11 Zeichen → Meldung „mindestens 12 Zeichen“; gleiches wie bisher → Meldung „unterscheiden“
+   - [ ] Neues Passwort mit ≥ 12 Zeichen → leere Fallübersicht; Abmelden und mit dem neuen Passwort wieder anmelden
+   - [ ] Benutzermenü → „Passwort ändern“ mit falschem bisherigem Passwort → Meldung, weiterhin angemeldet
    - [ ] Seite neu laden (F5) → weiterhin angemeldet
 3. **Neuer Fall** („+ Neuer BEM-Fall“)
    - [ ] Ohne Vor-/Nachname → Hinweis „Bitte Vorname und Nachname angeben.“, nichts angelegt

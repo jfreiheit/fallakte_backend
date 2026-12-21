@@ -54,8 +54,10 @@ class RechteVertragTest {
             new Route("GET", "/api/health", Schutz.OFFEN, null),
             new Route("POST", "/api/auth/login", Schutz.OFFEN, null),
             new Route("GET", "/api/auth/me", Schutz.ANGEMELDET, null),
+            new Route("POST", "/api/auth/change-password", Schutz.ANGEMELDET, null),
             new Route("GET", "/api/users", Schutz.ADMIN, null),
             new Route("POST", "/api/users", Schutz.ADMIN, null),
+            new Route("POST", "/api/users/{id}/password", Schutz.ADMIN, null),
             new Route("DELETE", "/api/users/{id}", Schutz.ADMIN, null),
             new Route("GET", "/api/cases", Schutz.FALLMANAGER, null),
             new Route("POST", "/api/cases", Schutz.FALLMANAGER, null),
@@ -109,10 +111,10 @@ class RechteVertragTest {
         return ROUTEN.stream().filter(r -> r.schutz() == Schutz.EIGENER_FALL);
     }
 
-    /** 1 Health + 2 Auth + 3 Benutzer + 5 Fälle + 2 Formulare + 6 KFZA + 4 Anhänge + 4 Termine (vgl. README). */
+    /** 1 Health + 3 Auth + 4 Benutzer + 5 Fälle + 2 Formulare + 6 KFZA + 4 Anhänge + 4 Termine (vgl. README). */
     @Test
     void alleRoutenSindEingetragen() {
-        assertThat(ROUTEN).hasSize(27).doesNotHaveDuplicates();
+        assertThat(ROUTEN).hasSize(29).doesNotHaveDuplicates();
     }
 
     @ParameterizedTest(name = "{0}")

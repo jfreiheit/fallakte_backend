@@ -26,7 +26,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * <ul>
  *   <li>Eine Datenbank wie in Produktion – erzeugt mit den <em>originalen Prisma-Migrationen</em> und mit Daten –
  *       wird von Flyway per Baseline übernommen: V1 läuft dort nicht, die Daten bleiben unverändert, die späteren
- *       Migrationen (ab V2, #83) laufen, Hibernate akzeptiert das Schema.</li>
+ *       Migrationen (ab V2, #83) laufen, Hibernate akzeptiert das Schema. Bestehende Konten müssen danach ihr
+ *       Passwort ändern (V3, #39).</li>
  *   <li>Eine leere Datenbank, die Flyway nur bis V1 aufbaut, hat <em>exakt</em> dasselbe Schema wie die
  *       Prisma-Datenbank (Vergleich per {@code pg_dump --schema-only}). Die Referenz {@code prisma_referenz} wird von
  *       keiner Anwendung angefasst.</li>
@@ -85,7 +86,12 @@ class FlywayBaselineTest {
                 eintraege.add(rs.getString(1) + "/" + rs.getString(2));
             }
             assertThat(eintraege).as("Baseline statt V1, danach die späteren Migrationen")
-                    .containsExactly("1/BASELINE", "2/SQL");
+                    .containsExactly("1/BASELINE", "2/SQL", "3/SQL");
+
+            // V3 (#39, AK5 in #38): auch die vorhandenen Konten müssen beim nächsten Login ein neues Passwort vergeben
+            var u = c.createStatement().executeQuery("SELECT bool_and(\"mustChangePassword\") FROM users");
+            assertThat(u.next()).isTrue();
+            assertThat(u.getBoolean(1)).isTrue();
 
             // V2 (#83): bestehende Auswertungen sind abgeschlossen, ohne Maßnahmen, updatedAt = createdAt
             var k = c.createStatement().executeQuery(
@@ -119,7 +125,7 @@ class FlywayBaselineTest {
             while (rs.next()) {
                 versionen.add(rs.getString(1));
             }
-            assertThat(versionen).containsExactly("1", "2");
+            assertThat(versionen).containsExactly("1", "2", "3");
         }
     }
 
@@ -157,10 +163,13 @@ class FlywayBaselineTest {
         var out = new StringBuilder();
         try (Connection c = verbindung(db)) {
             for (String t : List.of("users", "cases", "form_documents", "kfza_assessments", "attachments", "termine")) {
-                // kfza_assessments nur mit den Spalten aus V1 – V2 ergänzt Spalten, ändert aber keine Daten
-                String zeile = t.equals("kfza_assessments")
-                        ? "(x.id, x.\"caseId\", x.sektor, x.answers, x.\"customBelastungen\", x.\"criticalCount\", x.\"totalQuestions\", x.\"createdAt\")::text"
-                        : "x::text";
+                // kfza_assessments und users nur mit den Spalten aus V1 – V2/V3 ergänzen Spalten, ändern aber keine Daten
+                String zeile = switch (t) {
+                    case "kfza_assessments" ->
+                        "(x.id, x.\"caseId\", x.sektor, x.answers, x.\"customBelastungen\", x.\"criticalCount\", x.\"totalQuestions\", x.\"createdAt\")::text";
+                    case "users" -> "(x.id, x.username, x.\"passwordHash\", x.role, x.\"createdAt\")::text";
+                    default -> "x::text";
+                };
                 var rs = c.createStatement().executeQuery("SELECT " + zeile + " FROM \"" + t + "\" x ORDER BY 1");
                 while (rs.next()) {
                     out.append(t).append(':').append(rs.getString(1)).append('\n');
