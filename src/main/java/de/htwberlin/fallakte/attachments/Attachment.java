@@ -76,42 +76,42 @@ public class Attachment {
     }
 
 
-    /** @return Datenbank-ID */
+    /** {@return Datenbank-ID} */
     public Integer getId() {
         return id;
     }
 
-    /** @return ID des Falls */
+    /** {@return ID des Falls} */
     public Integer getCaseId() {
         return caseId;
     }
 
-    /** @return BEM-Schritt */
+    /** {@return BEM-Schritt} */
     public String getDocType() {
         return docType;
     }
 
-    /** @return ursprünglicher Dateiname */
+    /** {@return ursprünglicher Dateiname} */
     public String getFilename() {
         return filename;
     }
 
-    /** @return Dateiname im Upload-Verzeichnis */
+    /** {@return Dateiname im Upload-Verzeichnis} */
     public String getStoredName() {
         return storedName;
     }
 
-    /** @return MIME-Typ */
+    /** {@return MIME-Typ} */
     public String getMimeType() {
         return mimeType;
     }
 
-    /** @return Größe in Bytes */
+    /** {@return Größe in Bytes} */
     public Integer getSize() {
         return size;
     }
 
-    /** @return Zeitpunkt des Hochladens */
+    /** {@return Zeitpunkt des Hochladens} */
     public Instant getUploadedAt() {
         return uploadedAt;
     }

@@ -36,6 +36,8 @@ public class DokumenteController {
     private final FallZugriff zugriff;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param dokumente Formulare
      * @param zugriff Prüfung der Fallzugehörigkeit
      */

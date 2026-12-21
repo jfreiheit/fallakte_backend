@@ -50,6 +50,8 @@ public class KfzaController {
     private final EntityManager em;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param kfza KFZA-Auswertungen
      * @param zugriff Prüfung der Fallzugehörigkeit
      * @param em für die Sperre des Falls beim Speichern des Entwurfs

@@ -108,6 +108,35 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
+      <!-- JavaDoc (US-06.2, #31): jede public/protected Klasse und Methode braucht JavaDoc, sonst bricht der Build ab.
+           Läuft in "verify"; erzeugt target/reports/apidocs für GitHub Pages. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <show>protected</show>
+          <doclint>all</doclint>
+          <failOnWarnings>true</failOnWarnings>
+          <failOnError>true</failOnError>
+          <quiet>true</quiet>
+          <locale>de</locale>
+          <doctitle>BEM-Fallakte Backend – JavaDoc</doctitle>
+          <windowtitle>BEM-Fallakte Backend – JavaDoc</windowtitle>
+          <links>
+            <link>https://docs.spring.io/spring-framework/docs/current/javadoc-api/</link>
+          </links>
+        </configuration>
+        <executions>
+          <execution>
+            <id>javadoc-pruefen</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>javadoc</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <!-- JavaDoc zur Laufzeit lesbar machen: springdoc übernimmt sie als Beschreibung in die OpenAPI-Doku -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

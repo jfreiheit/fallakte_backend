@@ -61,6 +61,8 @@ public class DemoDaten implements SmartInitializingSingleton {
     private final String fallmanagerPasswort;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param users Benutzer
      * @param cases Fälle
      * @param passwoerter bcrypt

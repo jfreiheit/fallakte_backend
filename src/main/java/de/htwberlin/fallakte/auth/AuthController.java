@@ -44,6 +44,8 @@ public class AuthController {
     private final LoginSperre sperre;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param users Benutzer
      * @param passwoerter Passwortprüfung
      * @param tokens Token-Ausstellung

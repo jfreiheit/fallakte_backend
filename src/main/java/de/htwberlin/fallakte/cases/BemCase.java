@@ -91,52 +91,68 @@ public class BemCase {
         updatedAt = Zeit.jetzt();
     }
 
-    /** @return Datenbank-ID */
+    /** {@return Datenbank-ID} */
     public Integer getId() {
         return id;
     }
 
-    /** @return Vorname der/des Beschäftigten */
+    /** {@return Vorname der/des Beschäftigten} */
     public String getVorname() {
         return vorname;
     }
 
-    /** @param vorname Vorname */
+    /**
+     * Setzt das Feld {@code vorname}.
+     *
+     * @param vorname Vorname
+     */
     public void setVorname(String vorname) {
         this.vorname = vorname;
     }
 
-    /** @return Nachname der/des Beschäftigten */
+    /** {@return Nachname der/des Beschäftigten} */
     public String getNachname() {
         return nachname;
     }
 
-    /** @param nachname Nachname */
+    /**
+     * Setzt das Feld {@code nachname}.
+     *
+     * @param nachname Nachname
+     */
     public void setNachname(String nachname) {
         this.nachname = nachname;
     }
 
-    /** @return Status */
+    /** {@return Status} */
     public BemStatus getStatus() {
         return status;
     }
 
-    /** @param status Status */
+    /**
+     * Setzt das Feld {@code status}.
+     *
+     * @param status Status
+     */
     public void setStatus(BemStatus status) {
         this.status = status;
     }
 
-    /** @return Datum der BEM-Berechtigung als Anzeigetext */
+    /** {@return Datum der BEM-Berechtigung als Anzeigetext} */
     public String getBerechtigtSeit() {
         return berechtigtSeit;
     }
 
-    /** @param berechtigtSeit Anzeigetext, z. B. „12.03.2024“ */
+    /**
+     * Setzt das Feld {@code berechtigtSeit}.
+     *
+     * @param berechtigtSeit Anzeigetext, z. B. „12.03.2024“
+     */
     public void setBerechtigtSeit(String berechtigtSeit) {
         this.berechtigtSeit = berechtigtSeit;
     }
 
-    /** @return letzte Aktivität als Anzeigetext */
+    /** {@return letzte Aktivität als Anzeigetext} */
     public String getLetzteAktivitaet() {
         return letzteAktivitaet;
     }
@@ -151,77 +167,105 @@ public class BemCase {
         updatedAt = Zeit.jetzt();
     }
 
-    /** @param letzteAktivitaet Anzeigetext, z. B. „gerade eben“ */
+    /**
+     * Setzt das Feld {@code letzteAktivitaet}.
+     *
+     * @param letzteAktivitaet Anzeigetext, z. B. „gerade eben“
+     */
     public void setLetzteAktivitaet(String letzteAktivitaet) {
         this.letzteAktivitaet = letzteAktivitaet;
     }
 
-    /** @return Abteilung */
+    /** {@return Abteilung} */
     public String getAbteilung() {
         return abteilung;
     }
 
-    /** @param abteilung Abteilung */
+    /**
+     * Setzt das Feld {@code abteilung}.
+     *
+     * @param abteilung Abteilung
+     */
     public void setAbteilung(String abteilung) {
         this.abteilung = abteilung;
     }
 
-    /** @return Firma */
+    /** {@return Firma} */
     public String getFirma() {
         return firma;
     }
 
-    /** @param firma Firma */
+    /**
+     * Setzt das Feld {@code firma}.
+     *
+     * @param firma Firma
+     */
     public void setFirma(String firma) {
         this.firma = firma;
     }
 
-    /** @return Sektor (für den KFZA) */
+    /** {@return Sektor (für den KFZA)} */
     public String getSektor() {
         return sektor;
     }
 
-    /** @param sektor Sektor */
+    /**
+     * Setzt das Feld {@code sektor}.
+     *
+     * @param sektor Sektor
+     */
     public void setSektor(String sektor) {
         this.sektor = sektor;
     }
 
-    /** @return E-Mail-Adresse */
+    /** {@return E-Mail-Adresse} */
     public String getEmail() {
         return email;
     }
 
-    /** @param email E-Mail-Adresse */
+    /**
+     * Setzt das Feld {@code email}.
+     *
+     * @param email E-Mail-Adresse
+     */
     public void setEmail(String email) {
         this.email = email;
     }
 
-    /** @return Interessenvertretungen; {@code null} nur bei Altdaten */
+    /** {@return Interessenvertretungen; {@code null} nur bei Altdaten} */
     public List<String> getInteressenvertretung() {
         return interessenvertretung;
     }
 
-    /** @param interessenvertretung Interessenvertretungen */
+    /**
+     * Setzt das Feld {@code interessenvertretung}.
+     *
+     * @param interessenvertretung Interessenvertretungen
+     */
     public void setInteressenvertretung(List<String> interessenvertretung) {
         this.interessenvertretung = interessenvertretung;
     }
 
-    /** @return ID des zuständigen Fallmanagers oder {@code null} */
+    /** {@return ID des zuständigen Fallmanagers oder {@code null}} */
     public Integer getUserId() {
         return userId;
     }
 
-    /** @param userId ID des zuständigen Fallmanagers */
+    /**
+     * Setzt das Feld {@code userId}.
+     *
+     * @param userId ID des zuständigen Fallmanagers
+     */
     public void setUserId(Integer userId) {
         this.userId = userId;
     }
 
-    /** @return Zeitpunkt der Anlage */
+    /** {@return Zeitpunkt der Anlage} */
     public Instant getCreatedAt() {
         return createdAt;
     }
 
-    /** @return Zeitpunkt der letzten Änderung */
+    /** {@return Zeitpunkt der letzten Änderung} */
     public Instant getUpdatedAt() {
         return updatedAt;
     }

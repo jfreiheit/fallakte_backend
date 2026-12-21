@@ -23,6 +23,8 @@ public record Kfza(Integer id, Integer caseId, String sektor, @JsonRawValue Stri
         @JsonRawValue String massnahmen, Instant updatedAt) {
 
     /**
+     * Wandelt den Datenbankeintrag in die API-Antwort um.
+     *
      * @param k Entity
      * @return Antwort-Objekt
      */

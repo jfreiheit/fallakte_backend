@@ -31,12 +31,16 @@ public class UploadAblage {
 
     private final Path wurzel;
 
-    /** @param verzeichnis Upload-Verzeichnis, absolut oder relativ zum Arbeitsverzeichnis */
+    /**
+     * Erzeugt die Ablage und legt das Upload-Verzeichnis an, falls nötig.
+     *
+     * @param verzeichnis Upload-Verzeichnis, absolut oder relativ zum Arbeitsverzeichnis
+     */
     public UploadAblage(@Value("${fallakte.uploads.dir}") String verzeichnis) {
         this.wurzel = Path.of(verzeichnis).toAbsolutePath().normalize();
     }
 
-    /** @return absolutes Upload-Verzeichnis */
+    /** {@return absolutes Upload-Verzeichnis} */
     public Path wurzel() {
         return wurzel;
     }
@@ -63,6 +67,8 @@ public class UploadAblage {
     }
 
     /**
+     * Findet die gespeicherte Datei eines Anhangs.
+     *
      * @param caseId Fall-ID
      * @param storedName Dateiname aus der Datenbank
      * @return die Datei, wenn sie existiert und im Ordner des Falls liegt

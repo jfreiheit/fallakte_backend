@@ -41,6 +41,8 @@ public final class JsDatum {
     }
 
     /**
+     * Liest ein Datum so, wie JavaScript {@code new Date(wert)} es täte.
+     *
      * @param n Feld aus dem Body, darf {@code null} sein
      * @return Zeitpunkt (auf Millisekunden genau) oder leer, wenn JavaScript „Invalid Date“ ergäbe bzw. die
      *         Schreibweise nicht unterstützt wird

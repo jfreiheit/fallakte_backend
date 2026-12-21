@@ -81,57 +81,69 @@ public class Termin {
         updatedAt = Zeit.jetzt();
     }
 
-    /** @return Datenbank-ID */
+    /** {@return Datenbank-ID} */
     public Integer getId() {
         return id;
     }
 
-    /** @return ID des Falls */
+    /** {@return ID des Falls} */
     public Integer getCaseId() {
         return caseId;
     }
 
-    /** @return BEM-Schritt */
+    /** {@return BEM-Schritt} */
     public String getDocType() {
         return docType;
     }
 
-    /** @return Termin (UTC, Millisekunden) */
+    /** {@return Termin (UTC, Millisekunden)} */
     public Instant getDatum() {
         return datum;
     }
 
-    /** @param datum neuer Termin */
+    /**
+     * Setzt das Feld {@code datum}.
+     *
+     * @param datum neuer Termin
+     */
     public void setDatum(Instant datum) {
         this.datum = datum;
     }
 
-    /** @return geplant oder durchgefuehrt */
+    /** {@return geplant oder durchgefuehrt} */
     public String getStatus() {
         return status;
     }
 
-    /** @param status geplant oder durchgefuehrt */
+    /**
+     * Setzt das Feld {@code status}.
+     *
+     * @param status geplant oder durchgefuehrt
+     */
     public void setStatus(String status) {
         this.status = status;
     }
 
-    /** @return Notiz */
+    /** {@return Notiz} */
     public String getNotiz() {
         return notiz;
     }
 
-    /** @param notiz Notiz */
+    /**
+     * Setzt das Feld {@code notiz}.
+     *
+     * @param notiz Notiz
+     */
     public void setNotiz(String notiz) {
         this.notiz = notiz;
     }
 
-    /** @return Zeitpunkt der Anlage */
+    /** {@return Zeitpunkt der Anlage} */
     public Instant getCreatedAt() {
         return createdAt;
     }
 
-    /** @return Zeitpunkt der letzten Änderung */
+    /** {@return Zeitpunkt der letzten Änderung} */
     public Instant getUpdatedAt() {
         return updatedAt;
     }

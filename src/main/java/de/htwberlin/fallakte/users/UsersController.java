@@ -47,6 +47,8 @@ public class UsersController {
     private final Passwoerter passwoerter;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param users Benutzer
      * @param cases Fälle (für die Fallzahl)
      * @param passwoerter Hashing
@@ -88,6 +90,8 @@ public class UsersController {
     }
 
     /**
+     * Antwort auf das Löschen eines Fallmanagers.
+     *
      * @param cases Anzahl der Fälle des Fallmanagers
      */
     public record Anzahl(long cases) {

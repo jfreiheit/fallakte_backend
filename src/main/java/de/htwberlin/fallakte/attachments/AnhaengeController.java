@@ -65,6 +65,8 @@ public class AnhaengeController {
     private final FallZugriff zugriff;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param anhaenge Dokumente
      * @param ablage Upload-Verzeichnis
      * @param zugriff Prüfung der Fallzugehörigkeit

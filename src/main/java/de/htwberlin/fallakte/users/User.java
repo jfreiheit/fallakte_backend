@@ -66,42 +66,50 @@ public class User {
         }
     }
 
-    /** @return Datenbank-ID */
+    /** {@return Datenbank-ID} */
     public Integer getId() {
         return id;
     }
 
-    /** @return Anmeldename */
+    /** {@return Anmeldename} */
     public String getUsername() {
         return username;
     }
 
-    /** @return bcrypt-Hash des Passworts */
+    /** {@return bcrypt-Hash des Passworts} */
     public String getPasswordHash() {
         return passwordHash;
     }
 
-    /** @param passwordHash neuer bcrypt-Hash */
+    /**
+     * Setzt das Feld {@code passwordHash}.
+     *
+     * @param passwordHash neuer bcrypt-Hash
+     */
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
     }
 
-    /** @return Rolle */
+    /** {@return Rolle} */
     public UserRole getRole() {
         return role;
     }
 
-    /** @return {@code true}, solange das Startpasswort noch nicht geändert wurde */
+    /** {@return {@code true}, solange das Startpasswort noch nicht geändert wurde} */
     public boolean isMustChangePassword() {
         return mustChangePassword;
     }
 
-    /** @param mustChangePassword {@code true}, wenn beim nächsten Login ein neues Passwort Pflicht ist */
+    /**
+     * Setzt das Feld {@code mustChangePassword}.
+     *
+     * @param mustChangePassword {@code true}, wenn beim nächsten Login ein neues Passwort Pflicht ist
+     */
     public void setMustChangePassword(boolean mustChangePassword) {
         this.mustChangePassword = mustChangePassword;
     }
 
-    /** @return Zeitpunkt der Anlage (UTC, Millisekunden) */
+    /** {@return Zeitpunkt der Anlage (UTC, Millisekunden)} */
     public Instant getCreatedAt() {
         return createdAt;
     }

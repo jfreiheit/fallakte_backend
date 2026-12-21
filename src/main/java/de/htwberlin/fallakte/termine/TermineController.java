@@ -49,6 +49,8 @@ public class TermineController {
     private final FallZugriff zugriff;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param termine Termine
      * @param zugriff Prüfung der Fallzugehörigkeit
      */

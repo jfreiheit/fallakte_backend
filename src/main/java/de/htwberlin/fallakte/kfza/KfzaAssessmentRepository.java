@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface KfzaAssessmentRepository extends JpaRepository<KfzaAssessment, Integer> {
 
     /**
+     * Liest die KFZA-Einträge eines Falls mit einem Status, neueste zuerst.
+     *
      * @param caseId ID des Falls
      * @param status {@link KfzaAssessment#ABGESCHLOSSEN} für die Auswertungen
      * @return Auswertungen des Falls, neueste zuerst
@@ -15,6 +17,8 @@ public interface KfzaAssessmentRepository extends JpaRepository<KfzaAssessment, 
     List<KfzaAssessment> findByCaseIdAndStatusOrderByCreatedAtDesc(Integer caseId, String status);
 
     /**
+     * Liest die KFZA-Einträge eines Falls mit einem Status in Anlagereihenfolge.
+     *
      * @param caseId ID des Falls
      * @param status {@link KfzaAssessment#ABGESCHLOSSEN} für die Auswertungen
      * @return Auswertungen in Speicherreihenfolge (wie Prismas {@code include})
@@ -22,6 +26,8 @@ public interface KfzaAssessmentRepository extends JpaRepository<KfzaAssessment, 
     List<KfzaAssessment> findByCaseIdAndStatusOrderByIdAsc(Integer caseId, String status);
 
     /**
+     * Liest den ersten KFZA-Eintrag eines Falls mit einem Status, etwa den Entwurf.
+     *
      * @param caseId ID des Falls
      * @param status Status
      * @return erster Eintrag mit diesem Status (für {@link KfzaAssessment#ENTWURF} der einzige)
@@ -29,6 +35,8 @@ public interface KfzaAssessmentRepository extends JpaRepository<KfzaAssessment, 
     Optional<KfzaAssessment> findFirstByCaseIdAndStatus(Integer caseId, String status);
 
     /**
+     * Liest einen bestimmten KFZA-Eintrag eines Falls mit einem Status.
+     *
      * @param id ID
      * @param caseId ID des Falls
      * @param status Status

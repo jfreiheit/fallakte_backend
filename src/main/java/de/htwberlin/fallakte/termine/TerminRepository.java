@@ -7,12 +7,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TerminRepository extends JpaRepository<Termin, Integer> {
 
     /**
+     * Liest die Termine eines Falls, nach Datum.
+     *
      * @param caseId ID des Falls
      * @return Termine des Falls, frühester zuerst
      */
     List<Termin> findByCaseIdOrderByDatumAsc(Integer caseId);
 
     /**
+     * Liest die Termine eines Falls zu einem BEM-Schritt, nach Datum.
+     *
      * @param caseId ID des Falls
      * @param docType BEM-Schritt
      * @return Termine des Falls zu diesem Schritt, frühester zuerst

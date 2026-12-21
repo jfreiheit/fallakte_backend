@@ -44,7 +44,11 @@ public class AuthFilter extends OncePerRequestFilter {
 
     private final TokenDienst tokens;
 
-    /** @param tokens Token-Prüfung */
+    /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
+     * @param tokens Token-Prüfung
+     */
     public AuthFilter(TokenDienst tokens) {
         this.tokens = tokens;
     }
@@ -62,6 +66,8 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     /**
+     * Bestimmt, welche Anmeldung eine Anfrage braucht. Wird auch von der OpenAPI-Doku genutzt (ADR 0010).
+     *
      * @param methode HTTP-Methode
      * @param pfad Pfad innerhalb der Anwendung
      * @return Schutzstufe des Pfads

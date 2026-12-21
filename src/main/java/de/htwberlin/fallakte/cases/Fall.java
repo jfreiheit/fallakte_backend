@@ -26,6 +26,8 @@ public record Fall(Integer id, String vorname, String nachname, BemStatus status
         List<String> interessenvertretung, Integer userId, Instant createdAt, Instant updatedAt) {
 
     /**
+     * Wandelt den Datenbankeintrag in die API-Antwort um.
+     *
      * @param f Entity
      * @return Antwort-Objekt
      */

@@ -12,6 +12,11 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class FallakteApplication {
 
+    /** Wird von Spring Boot erzeugt; Einstieg ist {@link #main(String[])}. */
+    public FallakteApplication() {
+        // keine Initialisierung nötig
+    }
+
     /**
      * Startet die Anwendung.
      *

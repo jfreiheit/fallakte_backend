@@ -18,11 +18,16 @@ import tools.jackson.databind.module.SimpleModule;
 @Configuration(proxyBeanMethods = false)
 public class JsonKonfig {
 
+    /** Wird von Spring erzeugt. */
+    public JsonKonfig() {
+        // keine Initialisierung nötig
+    }
+
     /** Format von {@code Date.toISOString()}. */
     public static final DateTimeFormatter ISO_MILLIS =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
-    /** @return Jackson-Modul mit dem Zeitstempel-Format; Spring Boot registriert es automatisch */
+    /** {@return Jackson-Modul mit dem Zeitstempel-Format; Spring Boot registriert es automatisch} */
     @Bean
     public SimpleModule zeitstempelWieJavaScript() {
         var modul = new SimpleModule("zeitstempel-wie-javascript");
