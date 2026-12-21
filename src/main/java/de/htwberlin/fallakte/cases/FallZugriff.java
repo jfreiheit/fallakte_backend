@@ -21,12 +21,18 @@ public class FallZugriff {
 
     private final BemCaseRepository cases;
 
-    /** @param cases Fälle */
+    /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
+     * @param cases Fälle
+     */
     public FallZugriff(BemCaseRepository cases) {
         this.cases = cases;
     }
 
     /**
+     * Liest einen eigenen Fall; fremde und fehlende Fälle sind nicht unterscheidbar.
+     *
      * @param id Fall-ID
      * @param angemeldet angemeldeter Fallmanager
      * @return der Fall
@@ -54,6 +60,8 @@ public class FallZugriff {
     }
 
     /**
+     * Verhindert Änderungen an einem abgeschlossenen Fall (#88).
+     *
      * @param f Fall
      * @throws ApiFehler 409, wenn der Fall abgeschlossen ist
      */

@@ -139,57 +139,57 @@ public class KfzaAssessment {
         this.updatedAt = Zeit.jetzt();
     }
 
-    /** @return Datenbank-ID */
+    /** {@return Datenbank-ID} */
     public Integer getId() {
         return id;
     }
 
-    /** @return ID des Falls */
+    /** {@return ID des Falls} */
     public Integer getCaseId() {
         return caseId;
     }
 
-    /** @return Sektor */
+    /** {@return Sektor} */
     public String getSektor() {
         return sektor;
     }
 
-    /** @return Antworten als JSON-Text */
+    /** {@return Antworten als JSON-Text} */
     public String getAnswers() {
         return answers;
     }
 
-    /** @return zusätzliche Belastungen als JSON-Text */
+    /** {@return zusätzliche Belastungen als JSON-Text} */
     public String getCustomBelastungen() {
         return customBelastungen;
     }
 
-    /** @return Anzahl kritischer Antworten */
+    /** {@return Anzahl kritischer Antworten} */
     public Integer getCriticalCount() {
         return criticalCount;
     }
 
-    /** @return Anzahl Fragen */
+    /** {@return Anzahl Fragen} */
     public Integer getTotalQuestions() {
         return totalQuestions;
     }
 
-    /** @return Zeitpunkt der Anlage */
+    /** {@return Zeitpunkt der Anlage} */
     public Instant getCreatedAt() {
         return createdAt;
     }
 
-    /** @return {@link #ENTWURF} oder {@link #ABGESCHLOSSEN} */
+    /** {@return {@link #ENTWURF} oder {@link #ABGESCHLOSSEN}} */
     public String getStatus() {
         return status;
     }
 
-    /** @return Maßnahmen als JSON-Text */
+    /** {@return Maßnahmen als JSON-Text} */
     public String getMassnahmen() {
         return massnahmen;
     }
 
-    /** @return Zeitpunkt der letzten Änderung */
+    /** {@return Zeitpunkt der letzten Änderung} */
     public Instant getUpdatedAt() {
         return updatedAt;
     }

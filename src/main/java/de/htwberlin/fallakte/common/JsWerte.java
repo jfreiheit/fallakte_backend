@@ -60,6 +60,8 @@ public final class JsWerte {
     }
 
     /**
+     * Liest ein Feld aus dem Body.
+     *
      * @param body Request-Body, darf {@code null} sein
      * @param feld Feldname
      * @return Feld oder {@code null}
@@ -69,6 +71,8 @@ public final class JsWerte {
     }
 
     /**
+     * Prüft, ob ein Feld einen Wert hat (nicht fehlend und nicht {@code null}).
+     *
      * @param n Feld aus dem Body, darf {@code null} sein
      * @return {@code true}, wenn das Feld vorhanden und nicht {@code null} ist (JavaScript: {@code wert ?? …}
      *         nimmt den Wert)
@@ -78,6 +82,8 @@ public final class JsWerte {
     }
 
     /**
+     * Prüft, ob ein Feld im Body steht, auch mit dem Wert {@code null}.
+     *
      * @param n Feld aus dem Body, darf {@code null} sein
      * @return {@code true}, wenn das Feld vorhanden ist, auch als {@code null} (JavaScript: {@code wert !== undefined})
      */
@@ -102,6 +108,8 @@ public final class JsWerte {
     }
 
     /**
+     * Liest einen Text oder nimmt den Standardwert.
+     *
      * @param body Request-Body
      * @param feld Feldname
      * @param standard Wert, wenn das Feld fehlt oder {@code null} ist
@@ -113,6 +121,8 @@ public final class JsWerte {
     }
 
     /**
+     * Liest eine Ganzzahl oder nimmt den Standardwert.
+     *
      * @param body Request-Body
      * @param feld Feldname
      * @param standard Wert, wenn das Feld fehlt oder {@code null} ist
@@ -131,6 +141,8 @@ public final class JsWerte {
     }
 
     /**
+     * Liest ein Feld als JSON-Text oder nimmt den Standardwert.
+     *
      * @param body Request-Body
      * @param feld Feldname
      * @param standard JSON-Text, wenn das Feld fehlt oder {@code null} ist

@@ -18,6 +18,8 @@ public record TerminAntwort(Integer id, Integer caseId, String docType, Instant 
         Instant createdAt, Instant updatedAt) {
 
     /**
+     * Wandelt den Datenbankeintrag in die API-Antwort um.
+     *
      * @param t Entity
      * @return Antwort-Objekt
      */

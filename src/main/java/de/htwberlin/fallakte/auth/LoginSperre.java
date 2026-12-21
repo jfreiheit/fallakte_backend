@@ -45,12 +45,18 @@ public class LoginSperre {
     private final ConcurrentHashMap<String, Zustand> zustaende = new ConcurrentHashMap<>();
     private final Clock clock;
 
-    /** @param clock Uhr */
+    /**
+     * Erzeugt die Sperre mit der Uhr der Anwendung (in Tests austauschbar).
+     *
+     * @param clock Uhr
+     */
     public LoginSperre(Clock clock) {
         this.clock = clock;
     }
 
     /**
+     * Prüft, ob ein Anmeldename gerade gesperrt ist.
+     *
      * @param anmeldename eingegebener Anmeldename
      * @return {@code true}, solange der Name gesperrt ist
      */

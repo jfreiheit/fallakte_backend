@@ -135,3 +135,14 @@ Die OpenAPI-Beschreibung entsteht aus dem Code ([ADR 0010](./adr/0010-api-doku-o
   Neue Route → JavaDoc schreiben, gegebenenfalls einen Record ergänzen, dann muss dieser Test grün sein.
 - In Produktion gibt es keine Doku-Endpunkte (`ApiDocsAbgeschaltetTest`). Lokal im Profil `dev`:
   `curl localhost:3000/v3/api-docs.yaml`.
+
+## JavaDoc (US-06, #31)
+
+Jede `public`- und `protected`-Klasse, jeder Konstruktor, jede Methode und jedes Feld braucht JavaDoc mit
+Beschreibungssatz. `maven-javadoc-plugin` läuft in `verify` mit `doclint=all` und `failOnWarnings`. Fehlt etwas,
+scheitert der Build lokal und in der CI.
+
+- Einzeilige Getter: `/** {@return Vorname der/des Beschäftigten} */`. Die Inline-Form zählt als Beschreibung.
+- Controller-Methoden: Beschreibungssatz, `@param`, `@return`, `@throws ApiFehler 400 …, 404 …`. Daraus entsteht
+  auch die OpenAPI-Doku.
+- Nur prüfen: `./mvnw javadoc:javadoc@javadoc-pruefen`. Das Ergebnis liegt in `target/reports/apidocs/`.

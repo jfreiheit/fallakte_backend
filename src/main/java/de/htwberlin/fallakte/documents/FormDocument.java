@@ -73,32 +73,32 @@ public class FormDocument {
         updatedAt = Zeit.jetzt();
     }
 
-    /** @return Datenbank-ID */
+    /** {@return Datenbank-ID} */
     public Integer getId() {
         return id;
     }
 
-    /** @return ID des Falls */
+    /** {@return ID des Falls} */
     public Integer getCaseId() {
         return caseId;
     }
 
-    /** @return Formulartyp */
+    /** {@return Formulartyp} */
     public String getType() {
         return type;
     }
 
-    /** @return Inhalt als JSON-Text */
+    /** {@return Inhalt als JSON-Text} */
     public String getPayload() {
         return payload;
     }
 
-    /** @return Zeitpunkt der Anlage */
+    /** {@return Zeitpunkt der Anlage} */
     public Instant getCreatedAt() {
         return createdAt;
     }
 
-    /** @return Zeitpunkt der letzten Änderung */
+    /** {@return Zeitpunkt der letzten Änderung} */
     public Instant getUpdatedAt() {
         return updatedAt;
     }

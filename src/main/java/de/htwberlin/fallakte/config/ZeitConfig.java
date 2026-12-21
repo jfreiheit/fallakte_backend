@@ -8,7 +8,12 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class ZeitConfig {
 
-    /** @return Systemuhr in UTC */
+    /** Wird von Spring erzeugt. */
+    public ZeitConfig() {
+        // keine Initialisierung nötig
+    }
+
+    /** {@return Systemuhr in UTC} */
     @Bean
     public Clock clock() {
         return Clock.systemUTC();

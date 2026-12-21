@@ -42,6 +42,8 @@ public class TokenDienst {
     private final Clock clock;
 
     /**
+     * Erzeugt den Dienst; ohne ausreichend langes Geheimnis startet die Anwendung nicht.
+     *
      * @param secret Wert von {@code JWT_SECRET}
      * @param clock Uhr
      * @throws IllegalStateException wenn das Secret fehlt oder zu kurz ist – die Anwendung startet dann nicht

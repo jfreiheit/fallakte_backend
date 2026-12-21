@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/health")
 public class HealthController {
 
+    /** Wird von Spring erzeugt. */
+    public HealthController() {
+        // keine Initialisierung nötig
+    }
+
     /**
      * Antwort des Health-Checks.
      *

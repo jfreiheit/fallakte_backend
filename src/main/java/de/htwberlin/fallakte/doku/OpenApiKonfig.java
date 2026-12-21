@@ -50,6 +50,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class OpenApiKonfig {
 
+    /** Wird von Spring erzeugt. */
+    public OpenApiKonfig() {
+        // keine Initialisierung nötig
+    }
+
     /** Name des Sicherheitsschemas (JWT im Header {@code Authorization: Bearer …}). */
     public static final String JWT = "jwt";
 
@@ -227,7 +232,7 @@ public class OpenApiKonfig {
                 .content(new Content().addMediaType("application/json", json)));
     }
 
-    /** @return alle Operationen der Beschreibung – für Prüfungen in Tests */
+    /** {@return alle Operationen der Beschreibung – für Prüfungen in Tests} */
     static List<Operation> operationen(OpenAPI api) {
         List<Operation> alle = new ArrayList<>();
         for (PathItem p : api.getPaths().values()) {

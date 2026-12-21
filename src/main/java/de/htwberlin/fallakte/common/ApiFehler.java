@@ -10,9 +10,12 @@ import org.springframework.http.HttpStatus;
  */
 public class ApiFehler extends RuntimeException {
 
+    /** HTTP-Status der Antwort. */
     private final HttpStatus status;
 
     /**
+     * Erzeugt einen fachlichen Fehler.
+     *
      * @param status HTTP-Status der Antwort
      * @param meldung deutscher Fehlertext für den Benutzer
      */
@@ -21,7 +24,7 @@ public class ApiFehler extends RuntimeException {
         this.status = status;
     }
 
-    /** @return HTTP-Status der Antwort */
+    /** {@return HTTP-Status der Antwort} */
     public HttpStatus getStatus() {
         return status;
     }

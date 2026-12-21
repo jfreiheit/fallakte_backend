@@ -8,12 +8,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface UserRepository extends JpaRepository<User, Integer> {
 
     /**
+     * Sucht einen Benutzer über den Anmeldenamen.
+     *
      * @param username Anmeldename
      * @return der Benutzer, falls vorhanden
      */
     Optional<User> findByUsername(String username);
 
     /**
+     * Listet die Benutzer einer Rolle, nach Namen.
+     *
      * @param role Rolle
      * @return alle Benutzer dieser Rolle, nach Anmeldename aufsteigend
      */

@@ -17,6 +17,8 @@ public record Dokument(Integer id, Integer caseId, String type, @JsonRawValue St
         Instant updatedAt) {
 
     /**
+     * Wandelt den Datenbankeintrag in die API-Antwort um.
+     *
      * @param d Entity
      * @return Antwort-Objekt
      */

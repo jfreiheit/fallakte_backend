@@ -64,6 +64,8 @@ public class FaelleController {
     private final UploadAblage ablage;
 
     /**
+     * Wird von Spring mit den benötigten Abhängigkeiten erzeugt.
+     *
      * @param cases Fälle
      * @param dokumente Formulare
      * @param kfza KFZA-Auswertungen

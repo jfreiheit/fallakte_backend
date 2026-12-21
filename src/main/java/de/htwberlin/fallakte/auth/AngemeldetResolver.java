@@ -23,6 +23,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration(proxyBeanMethods = false)
 public class AngemeldetResolver implements HandlerMethodArgumentResolver, WebMvcConfigurer {
 
+    /** Wird von Spring erzeugt. */
+    public AngemeldetResolver() {
+        // keine Initialisierung nötig
+    }
+
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
         return parameter.getParameterType() == TokenInhalt.class;

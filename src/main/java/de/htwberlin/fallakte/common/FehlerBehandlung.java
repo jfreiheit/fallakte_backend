@@ -23,9 +23,16 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RestControllerAdvice
 public class FehlerBehandlung {
 
+    /** Wird von Spring erzeugt. */
+    public FehlerBehandlung() {
+        // keine Initialisierung nötig
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(FehlerBehandlung.class);
 
     /**
+     * Wandelt einen fachlichen Fehler in die Antwort {@code {"error": …}} um.
+     *
      * @param e fachlicher Fehler
      * @return Status und Meldung aus dem Fehler
      */
@@ -47,6 +54,8 @@ public class FehlerBehandlung {
     }
 
     /**
+     * Beantwortet unlesbare oder falsch typisierte Bodies mit 400.
+     *
      * @param e Body nicht lesbar, falscher Content-Type oder falscher Typ eines URL-Parameters
      * @return 400 „Ungültige Anfrage.“
      */

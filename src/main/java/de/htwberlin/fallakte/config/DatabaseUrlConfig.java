@@ -17,6 +17,11 @@ import org.springframework.context.annotation.Configuration;
 @ConditionalOnProperty("DATABASE_URL")
 public class DatabaseUrlConfig {
 
+    /** Wird von Spring erzeugt. */
+    public DatabaseUrlConfig() {
+        // keine Initialisierung nötig
+    }
+
     /**
      * Connection-Pool zur PostgreSQL-Datenbank.
      *

@@ -17,6 +17,8 @@ public record Anhang(Integer id, Integer caseId, String docType, String filename
         Instant uploadedAt) {
 
     /**
+     * Wandelt den Datenbankeintrag in die API-Antwort um.
+     *
      * @param a Entity
      * @return Antwort-Objekt
      */
