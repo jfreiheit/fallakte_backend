@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.users;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import de.htwberlin.fallakte.auth.Passwoerter;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.cases.BemCaseRepository;
@@ -113,6 +116,8 @@ public class UsersController {
      * @return der neue Benutzer (201)
      * @throws ApiFehler 400 bei fehlenden Angaben oder zu kurzem Passwort, 409 bei vergebenem Namen
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.BenutzerAnlegen.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Benutzer anlegen(TokenInhalt angemeldet, @RequestBody(required = false) JsonNode body) {
@@ -148,6 +153,8 @@ public class UsersController {
      * @return 204 ohne Inhalt
      * @throws ApiFehler 400 bei fehlendem oder zu kurzem Passwort, 404, wenn es keinen Fallmanager mit dieser ID gibt
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Startpasswort.class)))
     @PostMapping("/{id}/password")
     @Transactional
     public ResponseEntity<Void> passwortZuruecksetzen(TokenInhalt angemeldet, @PathVariable int id,

@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.cases;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import de.htwberlin.fallakte.attachments.UploadAblage;
 import de.htwberlin.fallakte.auth.TokenInhalt;
@@ -89,6 +92,8 @@ public class FaelleController {
     }
 
     /**
+     * Listet die eigenen Fälle der angemeldeten Fallmanagerin bzw. des Fallmanagers.
+     *
      * @param angemeldet Fallmanager
      * @return eigene Fälle, nach ID aufsteigend
      */
@@ -99,6 +104,8 @@ public class FaelleController {
     }
 
     /**
+     * Liest einen eigenen Fall mit seinen Formularen und abgeschlossenen KFZA-Auswertungen.
+     *
      * @param angemeldet Fallmanager
      * @param id Fall-ID
      * @return Fall mit Formularen und KFZA-Auswertungen
@@ -122,6 +129,8 @@ public class FaelleController {
      * @return der neue Fall (201)
      * @throws ApiFehler 400 bei fehlenden Namen oder ungültigen Werten
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Fall.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -164,6 +173,8 @@ public class FaelleController {
      * @throws ApiFehler 404 bei fremdem oder unbekanntem Fall (vor jeder Prüfung des Bodys), 409 bei abgeschlossenem
      *     Fall, wenn außer {@code status} weitere Felder geändert werden sollen, 400 bei ungültigen Werten
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = false, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Fall.class)))
     @PatchMapping("/{id}")
     @Transactional
     public Fall aendern(TokenInhalt angemeldet, @PathVariable int id, @RequestBody(required = false) JsonNode body) {

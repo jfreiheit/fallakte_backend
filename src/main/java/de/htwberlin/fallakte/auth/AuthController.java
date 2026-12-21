@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.auth;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import de.htwberlin.fallakte.common.ApiFehler;
 import de.htwberlin.fallakte.common.Fehler;
 import de.htwberlin.fallakte.common.JsWerte;
@@ -87,6 +90,8 @@ public class AuthController {
      * @return Token und Benutzer
      * @throws ApiFehler 400 bei fehlenden Angaben, 401 bei falschen Anmeldedaten oder Sperre
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Login.class)))
     @PostMapping("/login")
     public Anmeldung anmelden(@RequestBody(required = false) JsonNode body) {
         JsonNode name = JsWerte.feld(body, "username");
@@ -128,6 +133,8 @@ public class AuthController {
      *     (mindestens 12 Zeichen, höchstens 72 Bytes, anders als das bisherige), 401 bei gesperrtem oder
      *     gelöschtem Konto
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.PasswortAendern.class)))
     @PostMapping("/change-password")
     @Transactional
     public Anmeldung passwortAendern(TokenInhalt angemeldet, @RequestBody(required = false) JsonNode body) {

@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.kfza;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.cases.BemCase;
 import de.htwberlin.fallakte.cases.FallZugriff;
@@ -58,6 +61,8 @@ public class KfzaController {
     }
 
     /**
+     * Listet die abgeschlossenen KFZA-Auswertungen eines Falls (ohne Entwurf).
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @return abgeschlossene Auswertungen des Falls, neueste zuerst (ohne Entwurf)
@@ -83,6 +88,8 @@ public class KfzaController {
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 400, wenn {@code answers} kein Objekt/Array ist (wird <b>vor</b> dem Fall geprüft) oder die
      *         Maßnahmen ungültig sind, 404 bei fremdem Fall
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Kfza.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
@@ -110,6 +117,8 @@ public class KfzaController {
     }
 
     /**
+     * Liest den KFZA-Entwurf eines Falls; ohne Entwurf 204 ohne Inhalt.
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @return 200 mit dem Entwurf oder 204, wenn es keinen gibt
@@ -135,6 +144,8 @@ public class KfzaController {
      * @return der Entwurf
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall, 400 bei falschen Typen oder ungültigen Maßnahmen
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Kfza.class)))
     @PutMapping("/entwurf")
     @Transactional
     public Kfza entwurfSpeichern(TokenInhalt angemeldet, @PathVariable int caseId,
@@ -184,6 +195,8 @@ public class KfzaController {
      * @return die geänderte Auswertung
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall oder unbekannter Auswertung (auch Entwurf), 400 bei ungültigen Maßnahmen
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Massnahmen.class)))
     @PatchMapping("/{id}/massnahmen")
     @Transactional
     public Kfza massnahmenAendern(TokenInhalt angemeldet, @PathVariable int caseId, @PathVariable int id,

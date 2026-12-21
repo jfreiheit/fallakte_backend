@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.documents;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.cases.BemCase;
 import de.htwberlin.fallakte.cases.FallZugriff;
@@ -42,6 +45,8 @@ public class DokumenteController {
     }
 
     /**
+     * Listet die gespeicherten Formulare eines Falls.
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @return Formulare des Falls, zuletzt geänderte zuerst
@@ -63,6 +68,8 @@ public class DokumenteController {
      * @return das gespeicherte Formular (201)
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 400 ohne {@code type} (wird <b>vor</b> dem Fall geprüft), 404 bei fremdem Fall
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Anfragen.Formular.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional

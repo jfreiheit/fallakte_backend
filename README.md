@@ -89,7 +89,9 @@ Startpasswort hat (`mustChangePassword`), sind nur `/auth/me` und `/auth/change-
 
 Ist ein Fall **abgeschlossen**, liefern alle schreibenden Routen unter `/cases/:id/…` den Status 409. Bei `PATCH /cases/:id` ist dann nur `status` erlaubt, also das Wiedereröffnen. Lesen und `DELETE /cases/:id` gehen weiter ([ADR 0008](docs/adr/0008-abgeschlossene-faelle-nur-lesen.md)).
 
-Eine vollständige OpenAPI-Dokumentation folgt mit [US-06](https://github.com/jfreiheit/fallakte_backend/issues/29).
+**Vollständige API-Doku:** Swagger UI und `openapi.yaml` unter <https://jfreiheit.github.io/fallakte_backend/api/>,
+JavaDoc unter <https://jfreiheit.github.io/fallakte_backend/javadoc/>. Beides wird bei jedem Merge auf `main` neu erzeugt
+([ADR 0010](docs/adr/0010-api-doku-openapi.md)). Lokal im Profil `dev`: `http://localhost:3000/v3/api-docs.yaml`.
 
 ## Projektstruktur
 

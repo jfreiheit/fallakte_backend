@@ -50,7 +50,7 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     /** Was ein Pfad verlangt. */
-    enum Schutz {
+    public enum Schutz {
         /** Ohne Anmeldung. */
         OFFEN,
         /** Gültiges Token, jede Rolle. */
@@ -66,7 +66,7 @@ public class AuthFilter extends OncePerRequestFilter {
      * @param pfad Pfad innerhalb der Anwendung
      * @return Schutzstufe des Pfads
      */
-    static Schutz schutz(String methode, String pfad) {
+    public static Schutz schutz(String methode, String pfad) {
         String p = pfad.toLowerCase(Locale.ROOT);
         if (unter(p, "/api/cases")) {
             return Schutz.FALLMANAGER;

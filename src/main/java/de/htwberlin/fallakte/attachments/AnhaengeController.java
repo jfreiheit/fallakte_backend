@@ -1,5 +1,8 @@
 package de.htwberlin.fallakte.attachments;
 
+import de.htwberlin.fallakte.doku.Anfragen;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import de.htwberlin.fallakte.auth.TokenInhalt;
 import de.htwberlin.fallakte.cases.BemCase;
 import de.htwberlin.fallakte.cases.FallZugriff;
@@ -73,6 +76,8 @@ public class AnhaengeController {
     }
 
     /**
+     * Listet die hochgeladenen Dateien eines Falls, wahlweise nur für einen BEM-Schritt ({@code docType}).
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @param docType optional: nur Dokumente dieses Schritts (leer = alle)
@@ -101,6 +106,8 @@ public class AnhaengeController {
      * @throws ApiFehler 409 bei abgeschlossenem Fall (#88); 404 bei fremdem Fall (zuerst), 400 bei zu großer Datei, falschem Typ, fehlender Datei oder
      *         ungültigem Schritt
      */
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(mediaType = "multipart/form-data",
+            schema = @Schema(implementation = Anfragen.Upload.class)))
     @PostMapping
     @Transactional
     public ResponseEntity<Anhang> hochladen(TokenInhalt angemeldet, @PathVariable int caseId,
@@ -141,6 +148,8 @@ public class AnhaengeController {
     }
 
     /**
+     * Lädt eine hochgeladene Datei herunter (Originalname im Header {@code Content-Disposition}).
+     *
      * @param angemeldet Fallmanager
      * @param caseId Fall-ID
      * @param id Dokument-ID
