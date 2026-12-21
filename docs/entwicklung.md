@@ -146,3 +146,13 @@ scheitert der Build lokal und in der CI.
 - Controller-Methoden: Beschreibungssatz, `@param`, `@return`, `@throws ApiFehler 400 …, 404 …`. Daraus entsteht
   auch die OpenAPI-Doku.
 - Nur prüfen: `./mvnw javadoc:javadoc@javadoc-pruefen`. Das Ergebnis liegt in `target/reports/apidocs/`.
+## Doku auf GitHub Pages (#32)
+
+Der Workflow `.github/workflows/pages.yml` baut bei jedem Merge auf `main`:
+
+- `openapi.yaml` (über `OpenApiExportTest`)
+- die JavaDoc
+- Swagger UI aus `swagger-ui-dist` in fester Version
+
+und veröffentlicht alles unter <https://jfreiheit.github.io/fallakte_backend/>. Die Vorlagen liegen in `docs/pages/`.
+Die Swagger UI dort zeigt nur an: „Try it out“ ist aus, weil die Seite nicht beim Backend liegt.
