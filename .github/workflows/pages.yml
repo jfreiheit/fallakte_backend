@@ -1,0 +1,65 @@
+# API-Doku auf GitHub Pages (US-06.3, #32, ADR 0010): bei jedem Merge auf main neu erzeugt.
+#   https://jfreiheit.github.io/fallakte_backend/api/      Swagger UI + openapi.yaml/.json
+#   https://jfreiheit.github.io/fallakte_backend/javadoc/  JavaDoc
+# Läuft auf GitHub-gehosteten Runnern, nicht auf gaw. Braucht in den Repo-Einstellungen
+# „Pages → Source: GitHub Actions“.
+name: Doku (GitHub Pages)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+env:
+  SWAGGER_UI_VERSION: 5.36.0
+jobs:
+  bauen:
+    name: Doku bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      # OpenApiExportTest braucht Docker (Testcontainers), das ist auf ubuntu-latest vorhanden.
+      # "verify" erzeugt dabei auch die JavaDoc (doclint, failOnWarnings).
+      - name: openapi.yaml und JavaDoc erzeugen
+        run: ./mvnw -B -ntp verify -Dtest=OpenApiExportTest -Dsurefire.failIfNoSpecifiedTests=false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p site/api site/javadoc
+          cp docs/pages/index.html site/
+          cp docs/pages/api/index.html site/api/
+          cp target/openapi/openapi.yaml target/openapi/openapi.json site/api/
+          cp -r target/reports/apidocs/. site/javadoc/
+          # Swagger UI aus dem npm-Paket (Prüfsumme prüft npm), feste Version
+          npm pack "swagger-ui-dist@${SWAGGER_UI_VERSION}" --silent
+          tar -xzf "swagger-ui-dist-${SWAGGER_UI_VERSION}.tgz"
+          cp package/swagger-ui.css package/swagger-ui-bundle.js \
+             package/favicon-32x32.png package/LICENSE site/api/
+          ls -R site | head -40
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+  veroeffentlichen:
+    name: Veröffentlichen
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
